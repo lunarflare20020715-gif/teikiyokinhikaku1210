@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>定期預金データ 承認・管理画面</title>
+  <style>
+    :root {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #dde5ef;
+      --border-strong: #c5d2e2;
+      --text-main: #132238;
+      --text-sub: #4b5d75;
+      --text-muted: #6c7d94;
+      --primary: #1d4e89;
+      --primary-hover: #163d6d;
+      --primary-soft: #eaf2fb;
+      --accent: #0f766e;
+      --accent-soft: #e6f6f4;
+      --accent-border: #5eead4;
+      --warn-bg: #fffbeb;
+      --warn-card-border: #f59e0b;
+      --warn-box-bg: #fef3c7;
+      --warn-text: #92400e;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --ok-text: #166534;
+      --shadow-sm: 0 1px 3px rgba(19, 34, 56, 0.06);
+      --shadow-md: 0 6px 20px rgba(19, 34, 56, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #102542 0%, #1d4e89 60%, #1e6091 100%);
+      color: #ffffff;
+      padding: 24px 16px 52px;
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: background 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+      font-weight: 800;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    /* Main */
+    .container {
+      max-width: 1120px;
+      margin: -30px auto 56px;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 20px 22px;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-size: 1.02rem;
+      font-weight: 800;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Import Grid */
+    .import-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .import-grid > div {
+      min-width: 0;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      padding: 20px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.15s ease;
+      min-height: 168px;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .drop-zone-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .drop-zone-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .file-input-hidden {
+      display: none;
+    }
+
+    .json-textarea {
+      width: 100%;
+      min-height: 120px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--text-main);
+      resize: vertical;
+      background: #ffffff;
+    }
+
+    .json-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 137, 0.14);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background: #0d625b;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .btn-danger-outline {
+      background: #ffffff;
+      border-color: #fca5a5;
+      color: var(--danger-text);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-bg);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.78rem;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .inline-check input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+
+    /* Status Banners */
+    .status-msg {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .status-msg.visible {
+      display: block;
+    }
+
+    .status-msg.is-ok {
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .status-msg.is-warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-card-border);
+      color: var(--warn-text);
+    }
+
+    .status-msg.is-err {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    /* Stats & Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stats-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+    }
+
+    .stat-pill.warn {
+      background: var(--warn-box-bg);
+      border-color: var(--warn-card-border);
+      color: var(--warn-text);
+    }
+
+    .stat-pill.ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-tab {
+      appearance: none;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Record Cards */
+    .records-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rec-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-left: 6px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 要確認・警告ありの黄色ハイライト */
+    .rec-card.needs-check {
+      background: var(--warn-bg);
+      border-color: #fcd34d;
+      border-left: 6px solid var(--warn-card-border);
+    }
+
+    /* 承認済み */
+    .rec-card.is-verified {
+      background: #f9fefb;
+      border-color: var(--ok-border);
+      border-left: 6px solid #16a34a;
+    }
+
+    .rec-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(19, 34, 56, 0.1);
+    }
+
+    .rec-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rec-index {
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .rec-status-badge {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-warn {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #4ade80;
+    }
+
+    .badge-pending {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .rec-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .warnings-box {
+      background: var(--warn-box-bg);
+      border: 1px solid var(--warn-card-border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+      color: var(--warn-text);
+    }
+
+    .warnings-box-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .warnings-box ul {
+      margin: 0;
+      padding-left: 1.25em;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px 12px;
+    }
+
+    .form-grid > div {
+      min-width: 0;
+    }
+
+    .col-span-2 {
+      grid-column: span 2;
+    }
+
+    .col-span-4 {
+      grid-column: span 4;
+    }
+
+    .form-field label {
+      display: block;
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .form-field input,
+    .form-field select {
+      width: 100%;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 0.84rem;
+      color: var(--text-main);
+      background: #ffffff;
+      font-family: inherit;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .form-field input.is-missing,
+    .form-field select.is-missing {
+      border-color: #d97706;
+      background: #fffdf5;
+    }
+
+    /* Export & GAS Panel */
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .export-grid > div {
+      min-width: 0;
+    }
+
+    .sub-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sub-box h3 {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sub-box p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .code-preview {
+      width: 100%;
+      height: 150px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.75rem;
+      background: #ffffff;
+      color: var(--text-main);
+      resize: vertical;
+    }
+
+    .token-wrap {
+      display: flex;
+      gap: 6px;
+    }
+
+    .token-wrap input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .empty-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 30px 16px;
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    @media (max-width: 900px) {
+      .import-grid,
+      .export-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .col-span-4 {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 12px;
+      }
+
+      .panel {
+        padding: 15px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .col-span-2,
+      .col-span-4 {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <span class="header-badge">Step 4 / データ承認・スプレッドシート連携管理</span>
+        <a href="index.html" class="nav-link">← シミュレーター本体（index.html）へ戻る</a>
+      </div>
+      <h1>定期預金データ 承認・管理画面</h1>
+      <p>Step 3 で抽出した JSON ファイルを読み込み、要確認箇所（黄色ハイライト）を手修正・承認（verified: true）したうえで、<code>data/campaigns.js</code> 書き出しまたは GAS 送信を行います。</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. データ読み込みパネル -->
+    <section class="panel" aria-label="抽出JSON読み込み">
+      <h2 class="panel-title">
+        <span>1. 抽出JSONデータの読み込み</span>
+        <label class="inline-check">
+          <input type="checkbox" id="mergeModeCheck">
+          <span>現在の一覧に追加（マージ）する</span>
+        </label>
+      </h2>
+
+      <div class="import-grid">
+        <div class="drop-zone" id="dropZone">
+          <div class="drop-zone-title">JSONファイルをここにドラッグ＆ドロップ</div>
+          <div class="drop-zone-sub">Step 3 の <code>extractor/output/*.json</code> をそのまま読み込めます</div>
+          <input type="file" id="jsonFileInput" class="file-input-hidden" accept=".json,application/json">
+          <button type="button" class="btn btn-primary" id="selectFileBtn">JSONファイルを選択</button>
+        </div>
+
+        <div>
+          <textarea
+            id="jsonPasteInput"
+            class="json-textarea"
+            placeholder='ここに Step 3 の出力 JSON（{ "campaigns": [...] } または配列）を直接貼り付けて「貼り付けJSONを読み込む」を押してください'
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="loadPasteBtn">貼り付けJSONを読み込む</button>
+            <button type="button" class="btn btn-accent" id="loadGasUnverifiedBtn">GASから未確認データを取り込む</button>
+            <button type="button" class="btn btn-secondary" id="loadLocalCampaignsBtn">現在の data/campaigns.js を読み込む</button>
+            <button type="button" class="btn btn-secondary" id="loadSampleBtn">サンプル抽出JSONを試す</button>
+            <button type="button" class="btn btn-secondary" id="addBlankRowBtn">＋ 空レコードを追加</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="importStatus" class="status-msg" role="status"></div>
+    </section>
+
+    <!-- 2. 一覧プレビュー・手修正・承認パネル -->
+    <section class="panel" aria-label="データ一覧と承認">
+      <h2 class="panel-title">
+        <span>2. 内容確認・手修正・承認（要確認行は黄色ハイライト）</span>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn btn-secondary btn-sm" id="clearAllBtn">一覧をクリア</button>
+        </div>
+      </h2>
+
+      <div class="toolbar">
+        <div class="stats-pills tabular" id="statsPills">
+          <span class="stat-pill">全 0件</span>
+          <span class="stat-pill warn">要確認 0件</span>
+          <span class="stat-pill ok">確認済み 0件</span>
+        </div>
+
+        <div class="filter-tabs" role="group" aria-label="表示フィルター">
+          <button type="button" class="filter-tab active" data-filter="all">すべて</button>
+          <button type="button" class="filter-tab" data-filter="needsCheck">要確認のみ</button>
+          <button type="button" class="filter-tab" data-filter="unverified">未確認のみ</button>
+          <button type="button" class="filter-tab" data-filter="verified">確認済みのみ</button>
+        </div>
+      </div>
+
+      <div id="recordsList" class="records-list">
+        <div class="empty-box">
+          まだデータが読み込まれていません。上のパネルから Step 3 の JSON ファイルを読み込むか、「サンプル抽出JSONを試す」または「現在の data/campaigns.js を読み込む」をお試しください。
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. エクスポート / GAS送信パネル -->
+    <section class="panel" aria-label="エクスポートとGAS送信">
+      <h2 class="panel-title">
+        <span>3. 確認済みデータのエクスポート / Googleスプレッドシート（GAS）送信</span>
+        <span class="stat-pill ok tabular" id="exportTargetBadge">出力対象（確認済み）: 0件</span>
+      </h2>
+
+      <div class="export-grid">
+        <!-- ローカル書き出し -->
+        <div class="sub-box">
+          <h3>A. <code>data/campaigns.js</code> 形式でエクスポート</h3>
+          <p>確認済み（<code>verified: true</code>）のレコードのみを、<code>index.html</code> でそのまま使える JS 形式に変換します。</p>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn btn-accent" id="downloadJsBtn">campaigns.js をダウンロード</button>
+            <button type="button" class="btn btn-secondary" id="copyJsBtn">コードをコピー</button>
+          </div>
+          <textarea id="jsPreviewOutput" class="code-preview" readonly placeholder="確認済み（verified: true）のレコードがあると、ここに生成コードが表示されます。"></textarea>
+          <div id="exportStatus" class="status-msg" role="status"></div>
+        </div>
+
+        <!-- GAS送信 -->
+        <div class="sub-box">
+          <h3>B. Googleスプレッドシート（GAS）へ送信</h3>
+          <p>GAS のウェブアプリ URL とスクリプトプロパティに設定した簡易トークンを入力して送信します（URL・トークンはコード内に保存されず、このブラウザの <code>localStorage</code> のみに保存可能です）。</p>
+
+          <div class="form-field">
+            <label for="gasUrlInput">GAS ウェブアプリ URL（<code>https://script.google.com/macros/s/.../exec</code>）</label>
+            <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec" autocomplete="off">
+          </div>
+
+          <div class="form-field">
+            <label for="gasTokenInput">簡易認証トークン（<code>ADMIN_API_TOKEN</code>）</label>
+            <div class="token-wrap">
+              <input type="password" id="gasTokenInput" placeholder="GASに設定したトークンを入力" autocomplete="off">
+              <button type="button" class="btn btn-secondary btn-sm" id="toggleTokenBtn">表示</button>
+            </div>
+          </div>
+
+          <label class="inline-check">
+            <input type="checkbox" id="allowUpdateCheck" checked>
+            <span>同じIDが既にシートにある場合は上書き更新する（OFFで新規IDのみ末尾追記）</span>
+          </label>
+
+          <div class="btn-row" style="margin-top:2px;">
+            <button type="button" class="btn btn-primary" id="sendGasBtn">確認済みデータをGASへ送信</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="saveGasSettingsBtn">URL・トークンを保存</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="clearGasSettingsBtn">保存設定を消去</button>
+          </div>
+
+          <div id="gasStatus" class="status-msg" role="status"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 既存の data/campaigns.js も必要に応じて読み込めるように参照 -->
+  <script src="data/campaigns.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // index.html と共有する設定キー（コード内ハードコード禁止）
+      const STORAGE_KEY_GAS_URL = "depositSim.gasUrl";
+      const STORAGE_KEY_ADMIN_TOKEN = "depositSim.adminToken";
+
+      const SAMPLE_STEP3_JSON = {
+        _meta: {
+          sourceFile: "winter_campaign_flyer_sample.pdf",
+          extractedAt: "2026-12-10T15:00:00+09:00",
+          model: "gemini-2.5-flash"
+        },
+        sourceSummary: {
+          documentTitle: "冬の特別金利定期預金キャンペーン2026",
+          institutionName: "やまびこ地方銀行",
+          pageCountObserved: 2,
+          documentWarnings: ["募集総額50億円に達し次第、期間中でも終了する旨の記載あり。"]
+        },
+        campaigns: [
+          {
+            bankName: "やまびこ地方銀行",
+            bankType: "地方銀行",
+            productName: "冬の特別金利定期（1年・アプリ限定）",
+            termMonths: 12,
+            ratePercent: 1.35,
+            compounding: "simple",
+            rateCategory: "キャンペーン金利",
+            minAmount: 100000,
+            maxAmount: 5000000,
+            bonusRate: 0.10,
+            bonusCondition: "やまびこ公式アプリからの作成",
+            newMoneyRule: {
+              type: "all",
+              value: null,
+              note: "全額新規資金（他行振込・現金）が条件。過去3か月以内の出金分は対象外。"
+            },
+            startDate: "2026-11-15",
+            endDate: "2026-12-30",
+            postMaturityNote: "満期後は自動継続時のスーパー定期店頭表示金利が適用されます。",
+            officialUrl: "https://example.jp/yamabiko-bank/winter-1y",
+            needsManualCheck: true,
+            warnings: [
+              "募集総額50億円に達し次第、早期終了する場合があります。",
+              "過去3か月以内の当行出金資金は新規資金の対象外との※印注釈あり。"
+            ],
+            verified: false
+          },
+          {
+            bankName: "やまびこ地方銀行",
+            bankType: "地方銀行",
+            productName: "冬の特別金利定期（3年・預け替え応援）",
+            termMonths: 36,
+            ratePercent: 1.40,
+            compounding: null,
+            rateCategory: "キャンペーン金利",
+            minAmount: 500000,
+            maxAmount: 10000000,
+            bonusRate: 0,
+            bonusCondition: null,
+            newMoneyRule: {
+              type: "ratio",
+              value: 0.5,
+              note: "お預入額の50%以上が新規資金であること。"
+            },
+            startDate: "2026-11-15",
+            endDate: "2026-12-30",
+            postMaturityNote: "初回満期後は通常金利で自動継続されます。",
+            officialUrl: "https://example.jp/yamabiko-bank/winter-3y",
+            needsManualCheck: true,
+            warnings: [
+              "単利／半年複利の記載なし（原本チラシの裏面で利息計算方式を確認してください）。"
+            ],
+            verified: false
+          }
+        ]
+      };
+
+      const state = {
+        records: [],
+        filter: "all",
+        nextUid: 1
+      };
+
+      // DOM
+      const dropZone = document.getElementById("dropZone");
+      const jsonFileInput = document.getElementById("jsonFileInput");
+      const selectFileBtn = document.getElementById("selectFileBtn");
+      const jsonPasteInput = document.getElementById("jsonPasteInput");
+      const loadPasteBtn = document.getElementById("loadPasteBtn");
+      const loadGasUnverifiedBtn = document.getElementById("loadGasUnverifiedBtn");
+      const loadLocalCampaignsBtn = document.getElementById("loadLocalCampaignsBtn");
+      const loadSampleBtn = document.getElementById("loadSampleBtn");
+      const addBlankRowBtn = document.getElementById("addBlankRowBtn");
+      const mergeModeCheck = document.getElementById("mergeModeCheck");
+      const importStatus = document.getElementById("importStatus");
+      const clearAllBtn = document.getElementById("clearAllBtn");
+      const statsPills = document.getElementById("statsPills");
+      const filterTabs = Array.from(document.querySelectorAll(".filter-tab"));
+      const recordsList = document.getElementById("recordsList");
+      const exportTargetBadge = document.getElementById("exportTargetBadge");
+      const downloadJsBtn = document.getElementById("downloadJsBtn");
+      const copyJsBtn = document.getElementById("copyJsBtn");
+      const jsPreviewOutput = document.getElementById("jsPreviewOutput");
+      const exportStatus = document.getElementById("exportStatus");
+      const gasUrlInput = document.getElementById("gasUrlInput");
+      const gasTokenInput = document.getElementById("gasTokenInput");
+      const toggleTokenBtn = document.getElementById("toggleTokenBtn");
+      const allowUpdateCheck = document.getElementById("allowUpdateCheck");
+      const sendGasBtn = document.getElementById("sendGasBtn");
+      const saveGasSettingsBtn = document.getElementById("saveGasSettingsBtn");
+      const clearGasSettingsBtn = document.getElementById("clearGasSettingsBtn");
+      const gasStatus = document.getElementById("gasStatus");
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function setStatus(el, type, message) {
+        el.className = "status-msg visible " + (type === "ok" ? "is-ok" : type === "warn" ? "is-warn" : "is-err");
+        el.textContent = message;
+      }
+
+      function clearStatus(el) {
+        el.className = "status-msg";
+        el.textContent = "";
+      }
+
+      function generateId(item, seq) {
+        if (item.id && String(item.id).trim()) return String(item.id).trim();
+        const months = Number(item.termMonths) || (Number(item.years) ? Math.round(Number(item.years) * 12) : 12);
+        const yLabel = months % 12 === 0 ? (months / 12) + "y" : months + "m";
+        const stamp = String(Date.now()).slice(-4);
+        return "campaign-" + yLabel + "-" + stamp + "-" + seq;
+      }
+
+      /**
+       * Step 3 JSON または Step 2 campaigns.js オブジェクトを管理画面内部レコードへ正規化
+       */
+      function normalizeIncomingRecord(raw, seq, docWarnings) {
+        const termMonthsRaw = raw.termMonths != null ? Number(raw.termMonths)
+                            : (raw.years != null ? Math.round(Number(raw.years) * 12) : null);
+        const yearsRaw = raw.years != null ? Number(raw.years)
+                       : (termMonthsRaw != null && Number.isFinite(termMonthsRaw) ? Math.round((termMonthsRaw / 12) * 100) / 100 : null);
+
+        const rawRule = raw.newMoneyRule && typeof raw.newMoneyRule === "object"
+          ? raw.newMoneyRule
+          : { type: "unknown", value: null, note: "" };
+
+        const warnings = [];
+        if (Array.isArray(docWarnings)) {
+          docWarnings.forEach(function (w) {
+            if (w) warnings.push("[チラシ全体] " + String(w));
+          });
+        }
+        if (Array.isArray(raw.warnings)) {
+          raw.warnings.forEach(function (w) {
+            if (w) warnings.push(String(w));
+          });
+        }
+        // GAS自動抽出の下書き注記【自動抽出・要確認: ...】をwarningsへ復元
+        let cleanedNewMoneyNote = rawRule.note ? String(rawRule.note) : "";
+        const autoWarnMatch = cleanedNewMoneyNote.match(/^【自動抽出・要確認:\s*([\s\S]*?)】\s*/);
+        if (autoWarnMatch) {
+          autoWarnMatch[1].split(" / ").forEach(function (part) {
+            if (part.trim()) warnings.push(part.trim());
+          });
+          cleanedNewMoneyNote = cleanedNewMoneyNote.slice(autoWarnMatch[0].length);
+        }
+        if (termMonthsRaw != null && termMonthsRaw % 12 !== 0) {
+          warnings.push("預入期間が12か月単位ではありません（" + termMonthsRaw + "か月）。年数表記を確認してください。");
+        }
+
+        const dedupWarnings = Array.from(new Set(warnings));
+        const verified = raw.verified === true;
+        const needsManualCheck = !verified && (Boolean(raw.needsManualCheck) || dedupWarnings.length > 0 || !raw.compounding || rawRule.type === "unknown");
+
+        return {
+          _uid: state.nextUid++,
+          id: generateId(raw, seq),
+          bankName: raw.bankName ? String(raw.bankName) : "",
+          bankType: raw.bankType ? String(raw.bankType) : "地方銀行",
+          productName: raw.productName ? String(raw.productName) : "",
+          termMonths: termMonthsRaw != null && Number.isFinite(termMonthsRaw) ? termMonthsRaw : 12,
+          years: yearsRaw != null && Number.isFinite(yearsRaw) ? yearsRaw : 1,
+          ratePercent: raw.ratePercent != null && Number.isFinite(Number(raw.ratePercent)) ? Number(raw.ratePercent) : "",
+          normalRatePercent: raw.normalRatePercent != null && raw.normalRatePercent !== "" && Number.isFinite(Number(raw.normalRatePercent)) ? Number(raw.normalRatePercent) : "",
+          compounding: raw.compounding === "simple" || raw.compounding === "semiannual" ? raw.compounding : "",
+          rateCategory: raw.rateCategory ? String(raw.rateCategory) : "キャンペーン金利",
+          minAmount: raw.minAmount != null && Number.isFinite(Number(raw.minAmount)) ? Number(raw.minAmount) : 0,
+          maxAmount: raw.maxAmount != null && raw.maxAmount !== "" && Number.isFinite(Number(raw.maxAmount)) ? Number(raw.maxAmount) : "",
+          bonusRate: raw.bonusRate != null && Number.isFinite(Number(raw.bonusRate)) ? Number(raw.bonusRate) : 0,
+          bonusCondition: raw.bonusCondition ? String(raw.bonusCondition) : "",
+          newMoneyType: rawRule.type || "unknown",
+          newMoneyValue: rawRule.value != null && rawRule.value !== "" ? Number(rawRule.value) : "",
+          newMoneyNote: cleanedNewMoneyNote,
+          startDate: raw.startDate ? String(raw.startDate) : "",
+          endDate: raw.endDate ? String(raw.endDate) : "",
+          officialUrl: raw.officialUrl ? String(raw.officialUrl) : "",
+          postMaturityNote: raw.postMaturityNote ? String(raw.postMaturityNote) : "",
+          needsManualCheck: needsManualCheck,
+          warnings: dedupWarnings,
+          verified: verified
+        };
+      }
+
+      /**
+       * 承認前バリデーション
+       */
+      function validateRecordForApproval(rec) {
+        const errs = [];
+        if (!rec.id.trim()) errs.push("IDが未入力です");
+        if (!rec.bankName.trim()) errs.push("金融機関名が未入力です");
+        if (!rec.productName.trim()) errs.push("商品名が未入力です");
+        const years = Number(rec.years);
+        if (!Number.isFinite(years) || years <= 0) errs.push("預入年数は正の数値で入力してください");
+        const rate = Number(rec.ratePercent);
+        if (rec.ratePercent === "" || !Number.isFinite(rate) || rate < 0) errs.push("基本年利(%)が不正です");
+        if (rec.compounding !== "simple" && rec.compounding !== "semiannual") errs.push("利息方式（単利／半年複利）を選択してください");
+        if (!["none", "all", "min_amount", "ratio"].includes(rec.newMoneyType)) {
+          errs.push("新規資金条件（unknown以外）を確定してください");
+        }
+        if (rec.newMoneyType === "min_amount") {
+          const v = Number(rec.newMoneyValue);
+          if (!Number.isFinite(v) || v <= 0) errs.push("新規最低金額（円）を正の数で入力してください");
+        }
+        if (rec.newMoneyType === "ratio") {
+          const v = Number(rec.newMoneyValue);
+          if (!Number.isFinite(v) || v <= 0 || v > 1) errs.push("新規比率は 0〜1（例: 0.5）で入力してください");
+        }
+        return errs;
+      }
+
+      /**
+       * 内部レコード → Step 2（data/campaigns.js / GAS）互換オブジェクトへ変換
+       */
+      function toExportCampaign(rec) {
+        const newMoneyValue =
+          rec.newMoneyType === "min_amount" || rec.newMoneyType === "ratio"
+            ? (rec.newMoneyValue === "" ? null : Number(rec.newMoneyValue))
+            : null;
+
+        return {
+          id: rec.id.trim(),
+          bankName: rec.bankName.trim(),
+          bankType: rec.bankType.trim() || "地方銀行",
+          productName: rec.productName.trim(),
+          years: Number(rec.years),
+          termMonths: Number(rec.termMonths) || Math.round(Number(rec.years) * 12),
+          ratePercent: Number(rec.ratePercent),
+          normalRatePercent: rec.normalRatePercent === "" ? null : Number(rec.normalRatePercent),
+          compounding: rec.compounding,
+          rateCategory: rec.rateCategory || "キャンペーン金利",
+          minAmount: rec.minAmount === "" ? 0 : Math.round(Number(rec.minAmount)),
+          maxAmount: rec.maxAmount === "" ? null : Math.round(Number(rec.maxAmount)),
+          bonusRate: rec.bonusRate === "" ? 0 : Number(rec.bonusRate),
+          bonusCondition: rec.bonusCondition.trim() || null,
+          newMoneyRule: {
+            type: rec.newMoneyType,
+            value: newMoneyValue,
+            note: rec.newMoneyNote.trim()
+          },
+          startDate: rec.startDate.trim() || null,
+          endDate: rec.endDate.trim() || null,
+          officialUrl: rec.officialUrl.trim() || null,
+          verified: Boolean(rec.verified),
+          postMaturityNote: rec.postMaturityNote.trim() || null
+        };
+      }
+
+      function importFromParsedJson(parsed, sourceLabel) {
+        let rawList = [];
+        let docWarnings = [];
+        if (Array.isArray(parsed)) {
+          rawList = parsed;
+        } else if (parsed && typeof parsed === "object" && Array.isArray(parsed.campaigns)) {
+          rawList = parsed.campaigns;
+          if (parsed.sourceSummary && Array.isArray(parsed.sourceSummary.documentWarnings)) {
+            docWarnings = parsed.sourceSummary.documentWarnings;
+          }
+        } else {
+          throw new Error("campaigns 配列、またはキャンペーンオブジェクトの配列が見つかりません。");
+        }
+
+        const normalized = rawList.map(function (item, idx) {
+          return normalizeIncomingRecord(item, idx + 1, docWarnings);
+        });
+
+        if (mergeModeCheck.checked) {
+          state.records = state.records.concat(normalized);
+        } else {
+          state.records = normalized;
+        }
+
+        setStatus(
+          importStatus,
+          "ok",
+          sourceLabel + " から " + normalized.length + " 件を読み込みました（現在合計 " + state.records.length + " 件）。"
+        );
+        renderAll();
+      }
+
+      function isHighlightedRecord(rec) {
+        return !rec.verified && (rec.needsManualCheck || rec.warnings.length > 0);
+      }
+
+      function buildCampaignsJsCode(verifiedList) {
+        const jsonBody = JSON.stringify(verifiedList, null, 2);
+        const indented = jsonBody
+          .split("\n")
+          .map(function (line, i) { return i === 0 ? line : "  " + line; })
+          .join("\n");
+        return (
+          "/**\n" +
+          " * 定期預金キャンペーンデータ（admin.html より承認・出力）\n" +
+          " * 出力日時: " + new Date().toLocaleString("ja-JP") + "\n" +
+          " * 件数: " + verifiedList.length + " 件（すべて確認済み verified: true）\n" +
+          " */\n" +
+          "(function (global) {\n" +
+          '  "use strict";\n\n' +
+          "  global.DEPOSIT_CAMPAIGNS = " + indented + ";\n" +
+          "})(window);\n"
+        );
+      }
+
+      function updateExportPanel() {
+        const verifiedExport = state.records
+          .filter(function (r) { return r.verified === true; })
+          .map(toExportCampaign);
+
+        exportTargetBadge.textContent = "出力対象（確認済み）: " + verifiedExport.length + "件";
+        downloadJsBtn.disabled = verifiedExport.length === 0;
+        copyJsBtn.disabled = verifiedExport.length === 0;
+        sendGasBtn.disabled = verifiedExport.length === 0;
+
+        if (verifiedExport.length === 0) {
+          jsPreviewOutput.value = "";
+        } else {
+          jsPreviewOutput.value = buildCampaignsJsCode(verifiedExport);
+        }
+      }
+
+      function renderStats() {
+        const total = state.records.length;
+        const needCheck = state.records.filter(isHighlightedRecord).length;
+        const verified = state.records.filter(function (r) { return r.verified; }).length;
+        statsPills.innerHTML =
+          '<span class="stat-pill">全 ' + total + '件</span>' +
+          '<span class="stat-pill warn">要確認 ' + needCheck + '件</span>' +
+          '<span class="stat-pill ok">確認済み ' + verified + '件</span>';
+      }
+
+      function renderRecords() {
+        renderStats();
+        updateExportPanel();
+
+        const visible = state.records.filter(function (rec) {
+          if (state.filter === "needsCheck") return isHighlightedRecord(rec);
+          if (state.filter === "unverified") return !rec.verified;
+          if (state.filter === "verified") return rec.verified;
+          return true;
+        });
+
+        if (visible.length === 0) {
+          recordsList.innerHTML =
+            '<div class="empty-box">' +
+              (state.records.length === 0
+                ? 'まだデータが読み込まれていません。上のパネルから JSON ファイルを読み込むか、「サンプル抽出JSONを試す」をお試しください。'
+                : '選択中のフィルター条件に一致するレコードはありません。') +
+            '</div>';
+          return;
+        }
+
+        recordsList.innerHTML = visible
+          .map(function (rec, idx) {
+            const highlighted = isHighlightedRecord(rec);
+            const cardClass = rec.verified ? "is-verified" : (highlighted ? "needs-check" : "");
+            const statusBadge = rec.verified
+              ? '<span class="rec-status-badge badge-ok">確認済み（verified: true）</span>'
+              : (highlighted
+                ? '<span class="rec-status-badge badge-warn">要目視確認（needsManualCheck）</span>'
+                : '<span class="rec-status-badge badge-pending">未確認（verified: false）</span>');
+
+            const warningsHtml = rec.warnings.length > 0
+              ? '<div class="warnings-box">' +
+                  '<div class="warnings-box-title">抽出時の警告・要確認事項（' + rec.warnings.length + '件）</div>' +
+                  '<ul>' + rec.warnings.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join("") + '</ul>' +
+                '</div>'
+              : '';
+
+            return (
+              '<article class="rec-card ' + cardClass + '" data-uid="' + rec._uid + '">' +
+                '<div class="rec-header">' +
+                  '<div class="rec-title-group">' +
+                    '<span class="rec-index tabular">#' + (idx + 1) + '</span>' +
+                    statusBadge +
+                    '<strong>' + escapeHtml(rec.bankName || "（金融機関名未入力）") + ' / ' + escapeHtml(rec.productName || "（商品名未入力）") + '</strong>' +
+                  '</div>' +
+                  '<div class="rec-actions">' +
+                    (rec.verified
+                      ? '<button type="button" class="btn btn-secondary btn-sm" data-action="unverify">未確認に戻す</button>'
+                      : '<button type="button" class="btn btn-accent btn-sm" data-action="verify">✓ 確認済みにする（verified: true）</button>') +
+                    '<button type="button" class="btn btn-danger-outline btn-sm" data-action="remove">一覧から除外</button>' +
+                  '</div>' +
+                '</div>' +
+
+                warningsHtml +
+
+                '<div class="form-grid">' +
+                  '<div class="form-field">' +
+                    '<label>プランID（一意）</label>' +
+                    '<input type="text" data-field="id" value="' + escapeHtml(rec.id) + '" class="' + (!rec.id ? "is-missing" : "") + '">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>金融機関名</label>' +
+                    '<input type="text" data-field="bankName" value="' + escapeHtml(rec.bankName) + '" class="' + (!rec.bankName ? "is-missing" : "") + '">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>種別</label>' +
+                    '<input type="text" data-field="bankType" value="' + escapeHtml(rec.bankType) + '">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>金利区分</label>' +
+                    '<select data-field="rateCategory">' +
+                      '<option value="キャンペーン金利"' + (rec.rateCategory === "キャンペーン金利" ? " selected" : "") + '>キャンペーン金利</option>' +
+                      '<option value="通常金利"' + (rec.rateCategory === "通常金利" ? " selected" : "") + '>通常金利</option>' +
+                    '</select>' +
+                  '</div>' +
+
+                  '<div class="form-field col-span-2">' +
+                    '<label>商品名</label>' +
+                    '<input type="text" data-field="productName" value="' + escapeHtml(rec.productName) + '" class="' + (!rec.productName ? "is-missing" : "") + '">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>預入期間（月数）</label>' +
+                    '<input type="number" data-field="termMonths" value="' + escapeHtml(rec.termMonths) + '" min="1" step="1" class="tabular">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>換算年数（years）</label>' +
+                    '<input type="number" data-field="years" value="' + escapeHtml(rec.years) + '" min="0.1" step="0.5" class="tabular">' +
+                  '</div>' +
+
+                  '<div class="form-field">' +
+                    '<label>基本年利（税引前 %）</label>' +
+                    '<input type="number" data-field="ratePercent" value="' + escapeHtml(rec.ratePercent) + '" min="0" step="0.001" class="tabular ' + (rec.ratePercent === "" ? "is-missing" : "") + '">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>通常金利（対象外時 %・空欄可）</label>' +
+                    '<input type="number" data-field="normalRatePercent" value="' + escapeHtml(rec.normalRatePercent) + '" min="0" step="0.001" placeholder="未設定時はアプリ基準値" class="tabular">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>利息方式</label>' +
+                    '<select data-field="compounding" class="' + (!rec.compounding ? "is-missing" : "") + '">' +
+                      '<option value=""' + (!rec.compounding ? " selected" : "") + '>未確定（要選択）</option>' +
+                      '<option value="simple"' + (rec.compounding === "simple" ? " selected" : "") + '>単利（simple）</option>' +
+                      '<option value="semiannual"' + (rec.compounding === "semiannual" ? " selected" : "") + '>半年複利（semiannual）</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>最低預入額（円）</label>' +
+                    '<input type="number" data-field="minAmount" value="' + escapeHtml(rec.minAmount) + '" min="0" step="10000" class="tabular">' +
+                  '</div>' +
+
+                  '<div class="form-field">' +
+                    '<label>上限額（円・空欄で上限なし）</label>' +
+                    '<input type="number" data-field="maxAmount" value="' + escapeHtml(rec.maxAmount) + '" min="0" step="100000" placeholder="上限なし" class="tabular">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>上乗せ金利（%）</label>' +
+                    '<input type="number" data-field="bonusRate" value="' + escapeHtml(rec.bonusRate) + '" min="0" step="0.001" class="tabular">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>上乗せ条件</label>' +
+                    '<input type="text" data-field="bonusCondition" value="' + escapeHtml(rec.bonusCondition) + '" placeholder="なし">' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>キャンペーン終了日</label>' +
+                    '<input type="date" data-field="endDate" value="' + escapeHtml(rec.endDate) + '">' +
+                  '</div>' +
+
+                  '<div class="form-field">' +
+                    '<label>新規資金ルール</label>' +
+                    '<select data-field="newMoneyType" class="' + (rec.newMoneyType === "unknown" ? "is-missing" : "") + '">' +
+                      '<option value="none"' + (rec.newMoneyType === "none" ? " selected" : "") + '>なし（none）</option>' +
+                      '<option value="all"' + (rec.newMoneyType === "all" ? " selected" : "") + '>全額新規（all）</option>' +
+                      '<option value="min_amount"' + (rec.newMoneyType === "min_amount" ? " selected" : "") + '>最低新規額（min_amount）</option>' +
+                      '<option value="ratio"' + (rec.newMoneyType === "ratio" ? " selected" : "") + '>新規割合（ratio）</option>' +
+                      '<option value="unknown"' + (rec.newMoneyType === "unknown" ? " selected" : "") + '>未確定（unknown）</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<div class="form-field">' +
+                    '<label>新規条件値（円 または 0〜1）</label>' +
+                    '<input type="number" data-field="newMoneyValue" value="' + escapeHtml(rec.newMoneyValue) + '" step="any" placeholder="min_amount:円 / ratio:0.5" class="tabular">' +
+                  '</div>' +
+                  '<div class="form-field col-span-2">' +
+                    '<label>新規資金の条件補足</label>' +
+                    '<input type="text" data-field="newMoneyNote" value="' + escapeHtml(rec.newMoneyNote) + '">' +
+                  '</div>' +
+
+                  '<div class="form-field col-span-2">' +
+                    '<label>公式URL</label>' +
+                    '<input type="url" data-field="officialUrl" value="' + escapeHtml(rec.officialUrl) + '" placeholder="https://...">' +
+                  '</div>' +
+                  '<div class="form-field col-span-2">' +
+                    '<label>満期後の金利・注意点</label>' +
+                    '<input type="text" data-field="postMaturityNote" value="' + escapeHtml(rec.postMaturityNote) + '">' +
+                  '</div>' +
+                '</div>' +
+              '</article>'
+            );
+          })
+          .join("");
+      }
+
+      function renderAll() {
+        renderRecords();
+      }
+
+      // --- 読み込みイベント ---
+      selectFileBtn.addEventListener("click", function () {
+        jsonFileInput.click();
+      });
+
+      function handleFileObject(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(String(ev.target.result));
+            importFromParsedJson(parsed, file.name);
+          } catch (err) {
+            setStatus(importStatus, "err", "JSONの読み込みに失敗しました: " + err.message);
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      jsonFileInput.addEventListener("change", function () {
+        if (jsonFileInput.files && jsonFileInput.files[0]) {
+          handleFileObject(jsonFileInput.files[0]);
+          jsonFileInput.value = "";
+        }
+      });
+
+      dropZone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+
+      dropZone.addEventListener("dragleave", function () {
+        dropZone.classList.remove("dragover");
+      });
+
+      dropZone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileObject(e.dataTransfer.files[0]);
+        }
+      });
+
+      loadPasteBtn.addEventListener("click", function () {
+        const text = jsonPasteInput.value.trim();
+        if (!text) {
+          setStatus(importStatus, "warn", "貼り付け欄に JSON を入力してください。");
+          return;
+        }
+        try {
+          const parsed = JSON.parse(text);
+          importFromParsedJson(parsed, "貼り付けJSON");
+        } catch (err) {
+          setStatus(importStatus, "err", "JSONの構文エラーです: " + err.message);
+        }
+      });
+
+      loadLocalCampaignsBtn.addEventListener("click", function () {
+        if (!Array.isArray(window.DEPOSIT_CAMPAIGNS) || window.DEPOSIT_CAMPAIGNS.length === 0) {
+          setStatus(importStatus, "err", "data/campaigns.js を読み込めませんでした。");
+          return;
+        }
+        importFromParsedJson(window.DEPOSIT_CAMPAIGNS, "現在の data/campaigns.js");
+      });
+
+      loadGasUnverifiedBtn.addEventListener("click", function () {
+        const url = gasUrlInput.value.trim();
+        const token = gasTokenInput.value.trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          setStatus(importStatus, "err", "先に画面下部「B. GASへ送信」欄に有効な GAS ウェブアプリ URL を入力してください。");
+          return;
+        }
+        if (!token) {
+          setStatus(importStatus, "err", "先に画面下部「B. GASへ送信」欄に簡易認証トークン（ADMIN_API_TOKEN）を入力してください。");
+          return;
+        }
+
+        const sep = url.indexOf("?") === -1 ? "?" : "&";
+        const fetchUrl = url + sep + "onlyUnverified=1&token=" + encodeURIComponent(token);
+
+        loadGasUnverifiedBtn.disabled = true;
+        setStatus(importStatus, "warn", "GAS（スプレッドシート）から未確認データを取得中です...");
+
+        fetch(fetchUrl)
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || data.ok !== true) {
+              throw new Error((data && data.error) ? data.error : "データ取得に失敗しました。");
+            }
+            if (!Array.isArray(data.campaigns) || data.campaigns.length === 0) {
+              setStatus(importStatus, "ok", "GAS上に未確認（verified: FALSE）のデータはありませんでした。");
+              return;
+            }
+            importFromParsedJson(data, "GAS未確認データ");
+          })
+          .catch(function (err) {
+            setStatus(importStatus, "err", "GASからの未確認データ取得に失敗しました: " + err.message);
+          })
+          .finally(function () {
+            loadGasUnverifiedBtn.disabled = false;
+          });
+      });
+
+      loadSampleBtn.addEventListener("click", function () {
+        jsonPasteInput.value = JSON.stringify(SAMPLE_STEP3_JSON, null, 2);
+        importFromParsedJson(SAMPLE_STEP3_JSON, "サンプル抽出JSON（Step 3形式）");
+      });
+
+      addBlankRowBtn.addEventListener("click", function () {
+        const blank = normalizeIncomingRecord(
+          {
+            bankName: "",
+            productName: "",
+            termMonths: 12,
+            years: 1,
+            ratePercent: "",
+            compounding: "simple",
+            newMoneyRule: { type: "none", value: null, note: "" },
+            needsManualCheck: true,
+            warnings: ["手動追加レコードです。内容を入力して確認済みにしてください。"],
+            verified: false
+          },
+          state.records.length + 1,
+          []
+        );
+        state.records.unshift(blank);
+        renderAll();
+      });
+
+      clearAllBtn.addEventListener("click", function () {
+        state.records = [];
+        clearStatus(importStatus);
+        renderAll();
+      });
+
+      // フィルター切替
+      filterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          state.filter = tab.getAttribute("data-filter");
+          filterTabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+          renderRecords();
+        });
+      });
+
+      // カード内の入力変更・承認・除外（イベント委譲）
+      recordsList.addEventListener("input", function (e) {
+        const card = e.target.closest(".rec-card");
+        if (!card) return;
+        const uid = Number(card.getAttribute("data-uid"));
+        const rec = state.records.find(function (r) { return r._uid === uid; });
+        if (!rec) return;
+        const field = e.target.getAttribute("data-field");
+        if (!field) return;
+
+        const val = e.target.value;
+        rec[field] = val;
+
+        // termMonths 変更時は years も連動
+        if (field === "termMonths") {
+          const m = Number(val);
+          if (Number.isFinite(m) && m > 0) {
+            rec.years = Math.round((m / 12) * 100) / 100;
+            const yearsInput = card.querySelector('[data-field="years"]');
+            if (yearsInput) yearsInput.value = String(rec.years);
+          }
+        }
+        if (field === "years") {
+          const y = Number(val);
+          if (Number.isFinite(y) && y > 0) {
+            rec.termMonths = Math.round(y * 12);
+            const mInput = card.querySelector('[data-field="termMonths"]');
+            if (mInput) mInput.value = String(rec.termMonths);
+          }
+        }
+
+        // 見出しや出力コードをリアルタイム更新
+        if (field === "bankName" || field === "productName") {
+          const strong = card.querySelector(".rec-title-group strong");
+          if (strong) {
+            strong.textContent = (rec.bankName || "（金融機関名未入力）") + " / " + (rec.productName || "（商品名未入力）");
+          }
+        }
+        if (rec.verified) {
+          updateExportPanel();
+        }
+      });
+
+      recordsList.addEventListener("change", function (e) {
+        if (e.target.tagName === "SELECT") {
+          const card = e.target.closest(".rec-card");
+          if (!card) return;
+          const uid = Number(card.getAttribute("data-uid"));
+          const rec = state.records.find(function (r) { return r._uid === uid; });
+          if (!rec) return;
+          const field = e.target.getAttribute("data-field");
+          rec[field] = e.target.value;
+          e.target.classList.toggle("is-missing", !rec[field] || rec[field] === "unknown");
+          if (rec.verified) updateExportPanel();
+        }
+      });
+
+      recordsList.addEventListener("click", function (e) {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const card = btn.closest(".rec-card");
+        if (!card) return;
+        const uid = Number(card.getAttribute("data-uid"));
+        const idx = state.records.findIndex(function (r) { return r._uid === uid; });
+        if (idx === -1) return;
+        const rec = state.records[idx];
+        const action = btn.getAttribute("data-action");
+
+        if (action === "verify") {
+          const errs = validateRecordForApproval(rec);
+          if (errs.length > 0) {
+            setStatus(importStatus, "err", "承認前に以下を修正してください：" + errs.join(" ／ "));
+            return;
+          }
+          rec.verified = true;
+          rec.needsManualCheck = false;
+          clearStatus(importStatus);
+          renderAll();
+        } else if (action === "unverify") {
+          rec.verified = false;
+          renderAll();
+        } else if (action === "remove") {
+          state.records.splice(idx, 1);
+          renderAll();
+        }
+      });
+
+      // --- エクスポート（campaigns.js） ---
+      downloadJsBtn.addEventListener("click", function () {
+        const code = jsPreviewOutput.value;
+        if (!code) return;
+        const blob = new Blob([code], { type: "application/javascript;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "campaigns.js";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setStatus(exportStatus, "ok", "campaigns.js をダウンロードしました。data/campaigns.js と差し替えてご利用ください。");
+      });
+
+      copyJsBtn.addEventListener("click", function () {
+        const code = jsPreviewOutput.value;
+        if (!code) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(function () {
+            setStatus(exportStatus, "ok", "campaigns.js のコードをクリップボードにコピーしました。");
+          }).catch(function () {
+            jsPreviewOutput.select();
+            document.execCommand("copy");
+            setStatus(exportStatus, "ok", "コードをコピーしました。");
+          });
+        } else {
+          jsPreviewOutput.select();
+          document.execCommand("copy");
+          setStatus(exportStatus, "ok", "コードをコピーしました。");
+        }
+      });
+
+      // --- GAS設定・送信 ---
+      function loadSavedGasSettings() {
+        try {
+          const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || "";
+          const savedToken = localStorage.getItem(STORAGE_KEY_ADMIN_TOKEN) || "";
+          gasUrlInput.value = savedUrl;
+          gasTokenInput.value = savedToken;
+        } catch (err) {
+          // localStorage利用不可環境でも動作継続
+        }
+      }
+
+      toggleTokenBtn.addEventListener("click", function () {
+        const isPassword = gasTokenInput.type === "password";
+        gasTokenInput.type = isPassword ? "text" : "password";
+        toggleTokenBtn.textContent = isPassword ? "隠す" : "表示";
+      });
+
+      saveGasSettingsBtn.addEventListener("click", function () {
+        try {
+          localStorage.setItem(STORAGE_KEY_GAS_URL, gasUrlInput.value.trim());
+          localStorage.setItem(STORAGE_KEY_ADMIN_TOKEN, gasTokenInput.value.trim());
+          setStatus(gasStatus, "ok", "GAS URL・トークンをこのブラウザに保存しました（index.html でも同じURLを利用できます）。");
+        } catch (err) {
+          setStatus(gasStatus, "err", "ブラウザ設定の保存に失敗しました: " + err.message);
+        }
+      });
+
+      clearGasSettingsBtn.addEventListener("click", function () {
+        gasUrlInput.value = "";
+        gasTokenInput.value = "";
+        try {
+          localStorage.removeItem(STORAGE_KEY_GAS_URL);
+          localStorage.removeItem(STORAGE_KEY_ADMIN_TOKEN);
+        } catch (err) {
+          // ignore
+        }
+        setStatus(gasStatus, "warn", "保存されていた GAS URL・トークンを消去しました。");
+      });
+
+      sendGasBtn.addEventListener("click", function () {
+        const url = gasUrlInput.value.trim();
+        const token = gasTokenInput.value.trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          setStatus(gasStatus, "err", "有効な GAS ウェブアプリ URL（https://...）を入力してください。");
+          return;
+        }
+        if (!token) {
+          setStatus(gasStatus, "err", "簡易認証トークンを入力してください。");
+          return;
+        }
+
+        const verifiedList = state.records
+          .filter(function (r) { return r.verified === true; })
+          .map(toExportCampaign);
+
+        if (verifiedList.length === 0) {
+          setStatus(gasStatus, "warn", "確認済み（verified: true）のレコードが0件のため送信できません。");
+          return;
+        }
+
+        sendGasBtn.disabled = true;
+        setStatus(gasStatus, "warn", "GAS エンドポイントへ " + verifiedList.length + " 件を送信中です...");
+
+        fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            token: token,
+            allowUpdate: allowUpdateCheck.checked,
+            campaigns: verifiedList
+          })
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || data.ok !== true) {
+              throw new Error((data && data.error) ? data.error : "GAS 側で処理に失敗しました。");
+            }
+            const errNote = (data.errors && data.errors.length > 0) ? "（スキップ詳細: " + data.errors.join(" / ") + "）" : "";
+            setStatus(
+              gasStatus,
+              "ok",
+              "送信完了：追加 " + (data.added || 0) + "件 ／ 更新 " + (data.updated || 0) + "件 ／ スキップ " + (data.skipped || 0) + "件" + errNote
+            );
+          })
+          .catch(function (err) {
+            setStatus(gasStatus, "err", "GAS 送信エラー: " + err.message);
+          })
+          .finally(function () {
+            updateExportPanel();
+          });
+      });
+
+      // 初期化
+      loadSavedGasSettings();
+      renderAll();
+
+      // テスト用公開
+      window.__depositAdmin = {
+        state: state,
+        importFromParsedJson: importFromParsedJson,
+        buildCampaignsJsCode: buildCampaignsJsCode,
+        toExportCampaign: toExportCampaign
+      };
+    })();
+  </script>
+</body>
+</html>
