@@ -1261,6 +1261,12 @@
       gap: 6px;
     }
 
+    .ds-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
     .ds-action-btn {
       appearance: none;
       border: 1.5px solid var(--primary);
@@ -1277,6 +1283,17 @@
 
     .ds-action-btn:hover {
       background: var(--primary-hover);
+    }
+
+    .ds-action-btn.is-secondary {
+      background: #ffffff;
+      color: var(--primary);
+      border-color: var(--border-strong);
+    }
+
+    .ds-action-btn.is-secondary:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
     }
 
     .ds-notice {
@@ -1568,8 +1585,9 @@
             </div>
           </div>
 
-          <div>
+          <div class="ds-actions">
             <button type="button" class="ds-action-btn" id="applyDataSourceBtn">設定を保存して再読込</button>
+            <button type="button" class="ds-action-btn is-secondary" id="copyShareLinkBtn">他端末用の接続リンクをコピー</button>
           </div>
         </div>
         <div id="dataSourceNotice" class="ds-notice" role="status"></div>
@@ -1689,6 +1707,7 @@
       const dataSourceModeButtons = Array.from(document.querySelectorAll(".seg-btn[data-ds-mode]"));
       const gasEndpointInput = document.getElementById("gasEndpointInput");
       const applyDataSourceBtn = document.getElementById("applyDataSourceBtn");
+      const copyShareLinkBtn = document.getElementById("copyShareLinkBtn");
       const dataSourceStatusPill = document.getElementById("dataSourceStatusPill");
       const dataSourceNotice = document.getElementById("dataSourceNotice");
 
@@ -3048,12 +3067,40 @@
           state.dataSourceMode = "local";
           state.gasUrl = "";
         }
+
+        // クエリパラメータ ?gas=https://... が指定されていれば自動でGAS連携ON＆端末へ保存
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const paramGas = (params.get("gas") || "").trim();
+          if (paramGas && /^https?:\/\//i.test(paramGas)) {
+            state.gasUrl = paramGas;
+            state.dataSourceMode = "gas";
+            gasEndpointInput.value = paramGas;
+            saveDataSourceSettings();
+            // URLバーから ?gas=... を除去して見やすくする
+            if (window.history && typeof window.history.replaceState === "function") {
+              params.delete("gas");
+              const restQuery = params.toString();
+              const cleanUrl = window.location.pathname + (restQuery ? "?" + restQuery : "") + window.location.hash;
+              window.history.replaceState(null, "", cleanUrl);
+            }
+          }
+        } catch (err) {
+          // URLSearchParams/history未対応環境でも動作継続
+        }
+
         updateDataSourceModeButtons();
+      }
+
+      function buildShareLink(gasUrl) {
+        const base = window.location.href.split("?")[0].split("#")[0];
+        return base + "?gas=" + encodeURIComponent(gasUrl);
       }
 
       dataSourceModeButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
           state.dataSourceMode = btn.getAttribute("data-ds-mode");
+          state.gasUrl = gasEndpointInput.value.trim();
           updateDataSourceModeButtons();
           saveDataSourceSettings();
           loadDataSource();
@@ -3064,6 +3111,44 @@
         state.gasUrl = gasEndpointInput.value.trim();
         saveDataSourceSettings();
         loadDataSource();
+      });
+
+      copyShareLinkBtn.addEventListener("click", function () {
+        const url = gasEndpointInput.value.trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          setDataSourceUi(
+            dataSourceStatusPill.textContent,
+            dataSourceStatusPill.classList.contains("is-gas") ? "is-gas" : (dataSourceStatusPill.classList.contains("is-fallback") ? "is-fallback" : ""),
+            "先に有効な GAS ウェブアプリ URL（https://...）を入力してください。",
+            false
+          );
+          return;
+        }
+        if (window.location.protocol === "file:") {
+          setDataSourceUi(
+            dataSourceStatusPill.textContent,
+            "",
+            "GitHub Pages などの公開 URL（https://...）で開いた状態で押すと、スマホに送れる接続リンクを作成できます。",
+            false
+          );
+          return;
+        }
+        const shareLink = buildShareLink(url);
+        const onCopied = function () {
+          setDataSourceUi(
+            dataSourceStatusPill.textContent,
+            dataSourceStatusPill.classList.contains("is-gas") ? "is-gas" : (dataSourceStatusPill.classList.contains("is-fallback") ? "is-fallback" : ""),
+            "他端末用の接続リンクをコピーしました！LINEやメモで iPhone 等に送って開くだけで GAS 連携が自動設定されます。",
+            true
+          );
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareLink).then(onCopied).catch(function () {
+            window.prompt("以下のリンクをコピーして他端末で開いてください：", shareLink);
+          });
+        } else {
+          window.prompt("以下のリンクをコピーして他端末で開いてください：", shareLink);
+        }
       });
 
       // 初期化（まずローカルで即座に描画し、GASモード保存時は非同期で最新データ取得）
