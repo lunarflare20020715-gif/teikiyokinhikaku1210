@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>定期預金 利息・最適預け分けシミュレーター</title>
+  <style>
+    :root {
+      --bg-page: #f3f6fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #dde5ef;
+      --border-strong: #c5d2e2;
+      --text-main: #132238;
+      --text-sub: #4b5d75;
+      --text-muted: #6c7d94;
+      --primary: #1d4e89;
+      --primary-hover: #163d6d;
+      --primary-soft: #eaf2fb;
+      --accent: #0f766e;
+      --accent-soft: #e6f6f4;
+      --accent-border: #99f6e4;
+      --gold-bg: #fef3c7;
+      --gold-text: #92400e;
+      --gold-border: #f59e0b;
+      --silver-bg: #eef2f6;
+      --silver-text: #334155;
+      --bronze-bg: #ffedd5;
+      --bronze-text: #9a3412;
+      --campaign-bg: #fff1f2;
+      --campaign-text: #be123c;
+      --normal-bg: #f1f5f9;
+      --normal-text: #475569;
+      --compound-bg: #eef2ff;
+      --compound-text: #3730a3;
+      --simple-bg: #f0fdf4;
+      --simple-text: #166534;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #c2410c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #b91c1c;
+      --shadow-sm: 0 1px 3px rgba(19, 34, 56, 0.06);
+      --shadow-md: 0 6px 20px rgba(19, 34, 56, 0.08);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #122c4f 0%, #1d4e89 58%, #1e6091 100%);
+      color: #ffffff;
+      padding: 28px 16px 56px;
+    }
+
+    .header-inner {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .header-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      transition: background 0.15s ease;
+    }
+
+    .header-nav-link:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.38rem, 3.4vw, 1.92rem);
+      font-weight: 800;
+      line-height: 1.3;
+      letter-spacing: 0.01em;
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1020px;
+      margin: -34px auto 56px;
+      padding: 0 16px;
+    }
+
+    /* Control Panel */
+    .control-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .controls-grid > div {
+      min-width: 0;
+    }
+
+    .control-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 18px 0;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .field-hint {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .amount-input-wrap {
+      display: flex;
+      align-items: center;
+      border: 2px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      overflow: hidden;
+    }
+
+    .amount-input-wrap:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 137, 0.16);
+    }
+
+    .amount-input-wrap.is-invalid {
+      border-color: var(--danger-text);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    .amount-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      padding: 11px 14px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--text-main);
+      background: transparent;
+      min-width: 0;
+    }
+
+    .amount-unit {
+      padding: 0 14px 0 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--primary-soft);
+      border-color: #a8c5e8;
+      color: var(--primary);
+    }
+
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Term filter */
+    .filter-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .filter-btn {
+      appearance: none;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      border-radius: var(--radius-md);
+      padding: 10px 6px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+      min-height: 46px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.2;
+    }
+
+    .filter-btn .filter-count {
+      font-size: 0.72rem;
+      font-weight: 600;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(29, 78, 137, 0.24);
+    }
+
+    /* Existing Banks Checkbox Grid */
+    .bank-check-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .bank-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .bank-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .bank-chip input {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .bank-chip.checked {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Options Details */
+    .options-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .options-box summary {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .options-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .options-summary-meta {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      align-items: end;
+    }
+
+    .options-grid > div {
+      min-width: 0;
+    }
+
+    .opt-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      border-radius: var(--radius-sm);
+      padding: 8px 4px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .opt-input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .opt-input-wrap:focus-within {
+      border-color: var(--primary);
+    }
+
+    .opt-input {
+      width: 100%;
+      border: none;
+      outline: none;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 0;
+    }
+
+    .opt-unit {
+      padding: 0 10px 0 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Toggle Switch */
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      cursor: pointer;
+      min-height: 39px;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-card.is-on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .toggle-text {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      transition: background 0.18s ease;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--accent);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Section Headers */
+    .section-block {
+      margin-bottom: 30px;
+    }
+
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .summary-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary-title h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .sort-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .summary-meta {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .summary-meta strong {
+      color: var(--accent);
+      font-size: 1rem;
+    }
+
+    /* Plan Cards (Step 2) */
+    .plan-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .plan-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+      transition: box-shadow 0.15s ease;
+    }
+
+    .plan-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .plan-card.is-best {
+      border-color: var(--gold-border);
+      background: linear-gradient(180deg, #fffdf6 0%, #ffffff 28%);
+    }
+
+    .plan-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px 16px;
+      margin-bottom: 14px;
+    }
+
+    .plan-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .plan-badge {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      background: var(--silver-bg);
+      color: var(--silver-text);
+      white-space: nowrap;
+    }
+
+    .plan-badge.plan-1 {
+      background: var(--gold-bg);
+      color: var(--gold-text);
+      border: 1px solid var(--gold-border);
+    }
+
+    .plan-badge.plan-2 {
+      background: #e2e8f0;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .plan-badge.plan-3 {
+      background: var(--bronze-bg);
+      color: var(--bronze-text);
+      border: 1px solid #fdba74;
+    }
+
+    .plan-heading {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .plan-sub {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .gain-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1.5px solid #34d399;
+      color: #065f46;
+      font-size: 0.85rem;
+      font-weight: 800;
+    }
+
+    .gain-banner.is-neutral {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      color: var(--text-sub);
+    }
+
+    .gain-banner .gain-val {
+      font-size: 1.08rem;
+      color: #047857;
+    }
+
+    .plan-metrics {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr 1fr 1.2fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* Allocation Breakdown */
+    .alloc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .alloc-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .alloc-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px 14px;
+      margin-bottom: 8px;
+    }
+
+    .alloc-title {
+      min-width: 0;
+    }
+
+    .alloc-bank {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .alloc-product {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 1px 0 5px;
+    }
+
+    .alloc-amount-box {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .alloc-amount-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .alloc-amount-value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .alloc-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .alloc-stats strong {
+      color: var(--text-main);
+    }
+
+    .alloc-stats .net-em {
+      color: var(--accent);
+      font-weight: 800;
+    }
+
+    /* Plan Notes */
+    .plan-notes {
+      background: #fffaf0;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .plan-notes-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #92400e;
+      margin: 0 0 6px;
+    }
+
+    .plan-notes ul {
+      margin: 0;
+      padding-left: 1.2em;
+      font-size: 0.79rem;
+      color: #78350f;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Ranking Cards (Step 1 preserved & enriched) */
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rank-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 18px 20px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .rank-card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .rank-card.is-top {
+      border-color: var(--gold-border);
+      background: linear-gradient(180deg, #fffdf7 0%, #ffffff 42%);
+    }
+
+    .rank-card.is-ineligible {
+      opacity: 0.84;
+      background: #fbfcfd;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-identity {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .rank-badge {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      line-height: 1.05;
+      background: var(--silver-bg);
+      color: var(--silver-text);
+    }
+
+    .rank-badge .rank-num {
+      font-size: 1.1rem;
+    }
+
+    .rank-badge .rank-label {
+      font-size: 0.62rem;
+    }
+
+    .rank-badge.rank-1 {
+      background: var(--gold-bg);
+      color: var(--gold-text);
+      border: 1px solid #f59e0b;
+    }
+
+    .rank-badge.rank-2 {
+      background: #e2e8f0;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .rank-badge.rank-3 {
+      background: var(--bronze-bg);
+      color: var(--bronze-text);
+      border: 1px solid #fdba74;
+    }
+
+    .product-meta {
+      min-width: 0;
+    }
+
+    .bank-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .bank-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .product-name {
+      margin: 0 0 6px;
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag-campaign {
+      background: var(--campaign-bg);
+      color: var(--campaign-text);
+    }
+
+    .tag-normal {
+      background: var(--normal-bg);
+      color: var(--normal-text);
+    }
+
+    .tag-term {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .tag-simple {
+      background: var(--simple-bg);
+      color: var(--simple-text);
+    }
+
+    .tag-compound {
+      background: var(--compound-bg);
+      color: var(--compound-text);
+    }
+
+    .tag-soon {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .tag-newmoney {
+      background: #f5f3ff;
+      color: #6d28d9;
+    }
+
+    .tag-owned {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .tag-fee {
+      background: #fff7ed;
+      color: #c2410c;
+    }
+
+    .tag-unverified {
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+    }
+
+    .tag-fallback-normal {
+      background: #fff7ed;
+      color: #c2410c;
+      border: 1px solid #fdba74;
+    }
+
+    .tag-ineligible {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .rate-box {
+      flex-shrink: 0;
+      text-align: right;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 14px;
+    }
+
+    .rate-box-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: block;
+      line-height: 1.2;
+    }
+
+    .rate-box-value {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.25;
+    }
+
+    .rate-box-value span {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .rate-box-bonus {
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr 1.25fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .metric-box.highlight {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .metric-box.total {
+      background: #f0f5fb;
+      border-color: #c7d9ee;
+    }
+
+    .metric-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 2px;
+    }
+
+    .metric-box.highlight .metric-label {
+      color: var(--accent);
+    }
+
+    .metric-value {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .metric-box.highlight .metric-value {
+      font-size: 1.28rem;
+      color: var(--accent);
+    }
+
+    .metric-box.total .metric-value {
+      color: var(--primary);
+    }
+
+    .metric-sub {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Basis line */
+    .basis-box {
+      background: #fafcff;
+      border-top: 1px dashed var(--border-strong);
+      padding-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+    }
+
+    .basis-main {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .basis-formula {
+      color: var(--text-muted);
+      font-size: 0.77rem;
+      overflow-wrap: anywhere;
+    }
+
+    .product-extra {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+    }
+
+    .product-extra a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .product-extra a:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      background: var(--bg-card);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--text-sub);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .empty-state p {
+      margin: 6px 0 0;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Rules Section */
+    .rules-card {
+      margin-top: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .rules-card h3 {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .rules-list {
+      margin: 0;
+      padding-left: 1.25em;
+      font-size: 0.83rem;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rules-list strong {
+      color: var(--text-main);
+    }
+
+    .disclaimer {
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Data Source Switcher (Step 4) */
+    .datasource-box {
+      margin-top: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+    }
+
+    .datasource-box summary {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .datasource-box summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .ds-status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .ds-status-pill.is-gas {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .ds-status-pill.is-fallback {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .ds-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .ds-mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ds-action-btn {
+      appearance: none;
+      border: 1.5px solid var(--primary);
+      background: var(--primary);
+      color: #ffffff;
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    .ds-action-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .ds-notice {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .ds-notice.visible {
+      display: block;
+    }
+
+    .ds-notice.is-ok {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .ds-body {
+        grid-template-columns: 1fr;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .options-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .plan-metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header {
+        padding: 22px 14px 48px;
+      }
+
+      .container {
+        padding: 0 12px;
+      }
+
+      .control-card,
+      .plan-card,
+      .rank-card {
+        padding: 15px;
+      }
+
+      .options-grid,
+      .plan-metrics,
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card-top,
+      .alloc-top {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .rate-box,
+      .alloc-amount-box {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        text-align: left;
+        padding: 8px 12px;
+      }
+
+      .alloc-amount-box {
+        padding: 0;
+      }
+
+      .filter-btn {
+        font-size: 0.83rem;
+        padding: 9px 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="header-badge">定期預金 最適預け分けシミュレーター</div>
+        <a href="admin.html" class="header-nav-link">データ管理・承認画面（admin.html） ↗</a>
+      </div>
+      <h1>定期預金 利息・最適預け分けシミュレーター</h1>
+      <p>預入総額・新規資金・既存口座・振込手数料を踏まえ、実質手取り（税率20.315%・円未満切り捨て）が最大になる預け分けプラン上位3案と単体ランキングを自動試算します。</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 入力・条件パネル -->
+    <section class="control-card" aria-label="シミュレーション条件">
+      <div class="controls-grid">
+        <div>
+          <label class="field-label" for="amountInput">
+            <span>預入予定総額（万円単位）</span>
+            <span class="field-hint tabular" id="yenPreview">= 3,000,000円</span>
+          </label>
+          <div class="amount-input-wrap" id="amountWrap">
+            <input
+              type="number"
+              id="amountInput"
+              class="amount-input tabular"
+              value="300"
+              min="1"
+              max="100000"
+              step="1"
+              inputmode="decimal"
+              aria-describedby="amountError yenPreview"
+            >
+            <span class="amount-unit">万円</span>
+          </div>
+          <div class="preset-row" aria-label="総額クイック選択">
+            <button type="button" class="preset-btn" data-amount="50">50万円</button>
+            <button type="button" class="preset-btn" data-amount="100">100万円</button>
+            <button type="button" class="preset-btn active" data-amount="300">300万円</button>
+            <button type="button" class="preset-btn" data-amount="500">500万円</button>
+            <button type="button" class="preset-btn" data-amount="1000">1,000万円</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="newMoneyInput">
+            <span>うち新規資金として用意できる金額</span>
+            <span class="field-hint tabular" id="newMoneyPreview">= 1,500,000円</span>
+          </label>
+          <div class="amount-input-wrap" id="newMoneyWrap">
+            <input
+              type="number"
+              id="newMoneyInput"
+              class="amount-input tabular"
+              value="150"
+              min="0"
+              max="100000"
+              step="1"
+              inputmode="decimal"
+              aria-describedby="amountError newMoneyPreview"
+            >
+            <span class="amount-unit">万円</span>
+          </div>
+          <div class="preset-row" aria-label="新規資金クイック選択">
+            <button type="button" class="preset-btn new-preset-btn" data-new-mode="full">全額新規</button>
+            <button type="button" class="preset-btn new-preset-btn active" data-new-mode="half">半額</button>
+            <button type="button" class="preset-btn new-preset-btn" data-new-mode="50">50万円</button>
+            <button type="button" class="preset-btn new-preset-btn" data-new-mode="0">0円（預け替えのみ）</button>
+          </div>
+        </div>
+      </div>
+
+      <hr class="control-divider">
+
+      <div class="controls-grid">
+        <div>
+          <div class="field-label">
+            <span>預入期間フィルター</span>
+          </div>
+          <div class="filter-group" id="termFilterGroup" role="group" aria-label="預入期間フィルター">
+            <button type="button" class="filter-btn active" data-term="all" aria-pressed="true">
+              <span>すべて</span>
+              <span class="filter-count" data-count="all">0件</span>
+            </button>
+            <button type="button" class="filter-btn" data-term="1" aria-pressed="false">
+              <span>1年</span>
+              <span class="filter-count" data-count="1">0件</span>
+            </button>
+            <button type="button" class="filter-btn" data-term="3" aria-pressed="false">
+              <span>3年</span>
+              <span class="filter-count" data-count="3">0件</span>
+            </button>
+            <button type="button" class="filter-btn" data-term="5" aria-pressed="false">
+              <span>5年</span>
+              <span class="filter-count" data-count="5">0件</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label">
+            <span>すでに口座を持っている金融機関</span>
+            <span class="field-hint" id="ownedBankHint">選択済み 0行（チェック先は振込手数料0円）</span>
+          </div>
+          <div id="ownedBanksGroup" class="bank-check-grid" role="group" aria-label="すでに口座を持っている金融機関"></div>
+        </div>
+      </div>
+
+      <hr class="control-divider">
+
+      <!-- オプション設定 -->
+      <details class="options-box" open>
+        <summary>
+          <span>詳細オプション（分散行数・1行上限・振込手数料・上乗せ金利）</span>
+          <span class="options-summary-meta tabular" id="optionsSummaryMeta">最大3行 ／ 上限1,000万円 ／ 手数料440円 ／ 上乗せOFF</span>
+        </summary>
+        <div class="options-grid">
+          <div>
+            <span class="opt-label">最大分散行数</span>
+            <div class="seg-group" id="maxBanksGroup" role="group" aria-label="最大分散行数">
+              <button type="button" class="seg-btn" data-max-banks="1" aria-pressed="false">1行</button>
+              <button type="button" class="seg-btn" data-max-banks="2" aria-pressed="false">2行</button>
+              <button type="button" class="seg-btn active" data-max-banks="3" aria-pressed="true">3行</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="opt-label" for="perBankCapInput">1行あたりの上限</label>
+            <div class="opt-input-wrap">
+              <input type="number" id="perBankCapInput" class="opt-input tabular" value="1000" min="1" max="100000" step="10">
+              <span class="opt-unit">万円</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="opt-label" for="transferFeeInput">他行への振込手数料</label>
+            <div class="opt-input-wrap">
+              <input type="number" id="transferFeeInput" class="opt-input tabular" value="440" min="0" max="100000" step="10">
+              <span class="opt-unit">円/行</span>
+            </div>
+          </div>
+
+          <div>
+            <span class="opt-label">上乗せ金利条件</span>
+            <label class="toggle-card" id="bonusToggleCard" for="bonusToggle">
+              <span class="toggle-text">達成できる前提にする</span>
+              <span class="toggle-switch">
+                <input type="checkbox" id="bonusToggle">
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <div>
+            <span class="opt-label">キャンペーン対象外時</span>
+            <label class="toggle-card is-on" id="normalFallbackToggleCard" for="normalFallbackToggle">
+              <span class="toggle-text">通常金利で自動試算する</span>
+              <span class="toggle-switch">
+                <input type="checkbox" id="normalFallbackToggle" checked>
+                <span class="toggle-slider"></span>
+              </span>
+            </label>
+          </div>
+
+          <div>
+            <label class="opt-label" for="defaultNormalRateInput">未設定時の通常金利（比較基準）</label>
+            <div class="opt-input-wrap">
+              <input type="number" id="defaultNormalRateInput" class="opt-input tabular" value="0.50" min="0" max="20" step="0.01">
+              <span class="opt-unit">%</span>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Step 4: データソース切替（ローカル / GAS連携） -->
+      <details class="datasource-box" id="dataSourceBox">
+        <summary>
+          <span>データソース設定（ローカル / Googleスプレッドシート GAS 連携）</span>
+          <span class="ds-status-pill tabular" id="dataSourceStatusPill">ローカル（data/campaigns.js）使用中</span>
+        </summary>
+        <div class="ds-body">
+          <div>
+            <span class="opt-label">取得モード</span>
+            <div class="ds-mode-group" role="group" aria-label="データソースモード">
+              <button type="button" class="seg-btn active" data-ds-mode="local" aria-pressed="true">ローカル</button>
+              <button type="button" class="seg-btn" data-ds-mode="gas" aria-pressed="false">GAS連携</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="opt-label" for="gasEndpointInput">GAS ウェブアプリ URL（コード直書きなし・このブラウザにのみ保存）</label>
+            <div class="opt-input-wrap">
+              <input type="url" id="gasEndpointInput" class="opt-input" placeholder="https://script.google.com/macros/s/xxxxx/exec" autocomplete="off">
+            </div>
+          </div>
+
+          <div>
+            <button type="button" class="ds-action-btn" id="applyDataSourceBtn">設定を保存して再読込</button>
+          </div>
+        </div>
+        <div id="dataSourceNotice" class="ds-notice" role="status"></div>
+      </details>
+
+      <div id="amountError" class="error-banner" role="alert"></div>
+    </section>
+
+    <!-- Step 2: 最適預け分けシミュレーション結果 -->
+    <section class="section-block" aria-label="最適預け分けプラン">
+      <div class="summary-bar">
+        <div class="summary-title">
+          <h2>最適預け分けプラン（上位3案）</h2>
+          <span class="sort-pill">実質手取り（税引後利息 − 振込手数料）最大順</span>
+        </div>
+        <div class="summary-meta tabular" id="planSummaryMeta"></div>
+      </div>
+
+      <div id="planList" class="plan-list" aria-live="polite"></div>
+    </section>
+
+    <!-- Step 1 継承: 単体商品ランキング -->
+    <section class="section-block" aria-label="単体商品の手取り利息ランキング">
+      <div class="summary-bar">
+        <div class="summary-title">
+          <h2>単体商品の手取り利息ランキング</h2>
+          <span class="sort-pill">全額を1商品に預けた場合（税引後手取り利息順）</span>
+        </div>
+        <div class="summary-meta tabular" id="summaryMeta"></div>
+      </div>
+
+      <div id="rankingList" class="ranking-list" aria-live="polite"></div>
+    </section>
+
+    <!-- 計算ルール明記 -->
+    <section class="rules-card" aria-label="計算ルールと注意事項">
+      <h3>計算ルール（税率・端数処理・最適配分の前提）</h3>
+      <ul class="rules-list">
+        <li><strong>単利の税引前利息</strong>：元本 × 年利 × 預入年数（<strong>円未満切り捨て</strong>）</li>
+        <li><strong>半年複利の税引前利息</strong>：元本 × { (1 + 年利 ÷ 2)<sup>預入年数 × 2</sup> − 1 }（<strong>円未満切り捨て</strong>）</li>
+        <li><strong>税金（源泉分離課税 20.315%）</strong>：税引前利息 × 20.315%（<strong>円未満切り捨て</strong>）。内訳は所得税15%＋復興特別所得税0.315%＋住民税5%です。</li>
+        <li><strong>税引後手取り利息</strong>：税引前利息 − 税金 ／ <strong>実質手取り</strong>：税引後手取り利息合計 − 他行振込手数料合計</li>
+        <li><strong>通常金利（年0.50%）との差額</strong>：プラン内の各配分額・各預入期間と同条件で「年利0.50%・単利・税率20.315%（円未満切り捨て）」に預けた場合の税引後利息合計と、プランの実質手取りとの差額を表示しています。</li>
+        <li><strong>振込手数料・新規資金の扱い</strong>：「すでに口座を持っている金融機関」にチェックを入れた金融機関への振込手数料は0円、未チェックの金融機関は1行あたり設定手数料を控除します。プラン全体で必要な新規資金の合計が、用意できる新規資金の上限以内に収まる組み合わせのみを提案します。</li>
+      </ul>
+      <p class="disclaimer">
+        ※ 掲載している金融機関名・商品名・金利・URLはすべてシミュレーション用のダミーデータ（<code>data/campaigns.js</code>）です。実際の金融機関では、日割り計算（1年＝365日）や国税・地方税それぞれの円未満切り捨て計算等により、実際の受取利息と数円程度の差異が生じる場合があります。お申し込み前に必ず各金融機関の公式情報をご確認ください。
+      </p>
+    </section>
+  </main>
+
+  <script src="data/campaigns.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      // Step 4: データ取得レイヤー（ローカル data/campaigns.js / GAS 切替・失敗時ローカルフォールバック）
+      const STORAGE_KEY_DS_MODE = "depositSim.dataSourceMode";
+      const STORAGE_KEY_GAS_URL = "depositSim.gasUrl";
+      const GAS_FETCH_TIMEOUT_MS = 8000;
+
+      function getLocalProducts() {
+        return Array.isArray(window.DEPOSIT_CAMPAIGNS) ? window.DEPOSIT_CAMPAIGNS.slice() : [];
+      }
+
+      let activeProducts = getLocalProducts();
+
+      // 税率 20.315% = 20315 / 100000（Step 1から継承：整数演算で浮動小数点誤差を防止）
+      const TAX_RATE_NUMERATOR = 20315;
+      const TAX_RATE_DENOMINATOR = 100000;
+      const BASELINE_RATE_PERCENT = 0.50;
+      const ENDING_SOON_DAYS = 30;
+      const MIN_AMOUNT_MAN = 1;
+      const MAX_AMOUNT_MAN = 100000; // 10億円上限
+
+      const state = {
+        amountMan: 300,
+        newMoneyMan: 150,
+        termFilter: "all",
+        ownedBanks: new Set(),
+        maxBanks: 3,
+        perBankCapMan: 1000,
+        transferFee: 440,
+        includeBonus: false,
+        fallbackToNormal: true,
+        defaultNormalRate: BASELINE_RATE_PERCENT,
+        dataSourceMode: "local",
+        gasUrl: ""
+      };
+
+      // DOM要素
+      const amountInput = document.getElementById("amountInput");
+      const amountWrap = document.getElementById("amountWrap");
+      const yenPreview = document.getElementById("yenPreview");
+      const newMoneyInput = document.getElementById("newMoneyInput");
+      const newMoneyWrap = document.getElementById("newMoneyWrap");
+      const newMoneyPreview = document.getElementById("newMoneyPreview");
+      const amountError = document.getElementById("amountError");
+      const presetButtons = Array.from(document.querySelectorAll(".preset-btn[data-amount]"));
+      const newPresetButtons = Array.from(document.querySelectorAll(".new-preset-btn"));
+      const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
+      const ownedBanksGroup = document.getElementById("ownedBanksGroup");
+      const ownedBankHint = document.getElementById("ownedBankHint");
+      const maxBanksButtons = Array.from(document.querySelectorAll(".seg-btn[data-max-banks]"));
+      const perBankCapInput = document.getElementById("perBankCapInput");
+      const transferFeeInput = document.getElementById("transferFeeInput");
+      const bonusToggle = document.getElementById("bonusToggle");
+      const bonusToggleCard = document.getElementById("bonusToggleCard");
+      const normalFallbackToggle = document.getElementById("normalFallbackToggle");
+      const normalFallbackToggleCard = document.getElementById("normalFallbackToggleCard");
+      const defaultNormalRateInput = document.getElementById("defaultNormalRateInput");
+      const optionsSummaryMeta = document.getElementById("optionsSummaryMeta");
+      const planSummaryMeta = document.getElementById("planSummaryMeta");
+      const planList = document.getElementById("planList");
+      const summaryMeta = document.getElementById("summaryMeta");
+      const rankingList = document.getElementById("rankingList");
+      const dataSourceModeButtons = Array.from(document.querySelectorAll(".seg-btn[data-ds-mode]"));
+      const gasEndpointInput = document.getElementById("gasEndpointInput");
+      const applyDataSourceBtn = document.getElementById("applyDataSourceBtn");
+      const dataSourceStatusPill = document.getElementById("dataSourceStatusPill");
+      const dataSourceNotice = document.getElementById("dataSourceNotice");
+
+      const yenFormatter = new Intl.NumberFormat("ja-JP");
+
+      function formatYen(value) {
+        return yenFormatter.format(value) + "円";
+      }
+
+      function formatMan(yen) {
+        const man = yen / 10000;
+        if (Number.isInteger(man)) {
+          return yenFormatter.format(man) + "万円";
+        }
+        return yenFormatter.format(Math.round(man * 100) / 100) + "万円";
+      }
+
+      function formatRate(ratePercent) {
+        const n = Number(ratePercent);
+        if (!Number.isFinite(n)) return "0.00%";
+        // 小数第3位が0以外（例: 1.325%）は3桁、通常は2桁（例: 1.20%）で表示
+        const rounded3 = Math.round(n * 1000);
+        if (rounded3 % 10 !== 0) {
+          return n.toFixed(3) + "%";
+        }
+        return n.toFixed(2) + "%";
+      }
+
+      /**
+       * 商品ごとの通常金利（未設定時は画面のデフォルト通常金利を使用）
+       */
+      function getProductNormalRate(product, defaultNormalRate) {
+        if (product && product.normalRatePercent != null && product.normalRatePercent !== "") {
+          const n = Number(product.normalRatePercent);
+          if (Number.isFinite(n) && n >= 0) return n;
+        }
+        return defaultNormalRate != null ? defaultNormalRate : BASELINE_RATE_PERCENT;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /**
+       * 適用金利の取得（上乗せトグルON時は bonusRate を加算）
+       */
+      function getEffectiveRate(product, includeBonus) {
+        if (includeBonus && product.bonusRate > 0) {
+          return Math.round((product.ratePercent + product.bonusRate) * 10000) / 10000;
+        }
+        return product.ratePercent;
+      }
+
+      /**
+       * Step 1 利息計算コア関数（単利・半年複利・税率20.315%・円未満切り捨て）
+       * ※既存シグネチャ calculateInterest(principalYen, product) と完全互換
+       */
+      function calculateInterest(principalYen, product, overrideRatePercent) {
+        const ratePercent = overrideRatePercent !== undefined ? overrideRatePercent : product.ratePercent;
+        let grossInterest = 0;
+
+        if (product.compounding === "simple") {
+          // 単利: 元本 × 年利 × 年数（円未満切り捨て）
+          const rateScaled = Math.round(ratePercent * 10000);
+          grossInterest = Math.floor((principalYen * rateScaled * product.years) / 1000000);
+        } else {
+          // 半年複利: 元本 × ((1 + 年利 / 2)^(年数 × 2) - 1)（円未満切り捨て）
+          const halfYearRate = ratePercent / 100 / 2;
+          const periods = product.years * 2;
+          const rawGross = principalYen * (Math.pow(1 + halfYearRate, periods) - 1);
+          grossInterest = Math.floor(rawGross + 1e-9);
+        }
+
+        // 税金: 税引前利息 × 20.315%（円未満切り捨て）
+        const tax = Math.floor((grossInterest * TAX_RATE_NUMERATOR) / TAX_RATE_DENOMINATOR);
+
+        // 税引後手取り利息
+        const netInterest = grossInterest - tax;
+
+        // 元本＋税引後利息の合計
+        const totalAmount = principalYen + netInterest;
+
+        return {
+          principalYen: principalYen,
+          ratePercent: ratePercent,
+          grossInterest: grossInterest,
+          tax: tax,
+          netInterest: netInterest,
+          totalAmount: totalAmount
+        };
+      }
+
+      /**
+       * 終了日までの残り日数をローカル日付基準で算出（null は通年商品）
+       */
+      function getRemainingDays(endDateStr, baseDate) {
+        if (!endDateStr) return null;
+        const parts = String(endDateStr).split("-").map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        const today = baseDate ? new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate())
+                               : (function () { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
+        const end = new Date(parts[0], parts[1] - 1, parts[2]);
+        return Math.round((end.getTime() - today.getTime()) / 86400000);
+      }
+
+      /**
+       * 商品の実効最低預入額（min_amount ルールの場合は新規最低額も下限になる）
+       */
+      function getEffectiveMin(product) {
+        const baseMin = product.minAmount || 0;
+        const rule = product.newMoneyRule;
+        if (rule && rule.type === "min_amount" && rule.value > baseMin) {
+          return rule.value;
+        }
+        return baseMin;
+      }
+
+      /**
+       * 商品の実効上限預入額
+       */
+      function getEffectiveMax(product, perBankCapYen) {
+        if (product.maxAmount != null && product.maxAmount < perBankCapYen) {
+          return product.maxAmount;
+        }
+        return perBankCapYen;
+      }
+
+      /**
+       * 新規資金必要額（円）の算出
+       */
+      function getRequiredNewMoney(amountYen, product) {
+        if (amountYen <= 0) return 0;
+        const rule = product.newMoneyRule;
+        if (!rule || rule.type === "none") return 0;
+        if (rule.type === "all") return amountYen;
+        if (rule.type === "min_amount") return rule.value || 0;
+        if (rule.type === "ratio") return Math.ceil(amountYen * (rule.value || 0) - 1e-9);
+        return 0;
+      }
+
+      /**
+       * 新規資金ルールを線形係数 (a * x + b) として取得
+       */
+      function getNewMoneyLinearCoeffs(product) {
+        const rule = product.newMoneyRule;
+        if (!rule || rule.type === "none") return { a: 0, b: 0 };
+        if (rule.type === "all") return { a: 1, b: 0 };
+        if (rule.type === "min_amount") return { a: 0, b: rule.value || 0 };
+        if (rule.type === "ratio") return { a: rule.value || 0, b: 0 };
+        return { a: 0, b: 0 };
+      }
+
+      function getNewMoneyShortLabel(product) {
+        const rule = product.newMoneyRule;
+        if (!rule || rule.type === "none") return "新規条件なし";
+        if (rule.type === "all") return "全額新規資金";
+        if (rule.type === "min_amount") return "新規" + formatMan(rule.value) + "以上";
+        if (rule.type === "ratio") return "新規" + Math.round(rule.value * 100) + "%以上";
+        return "条件あり";
+      }
+
+      /**
+       * 単体商品の適用可否チェック
+       */
+      function checkSingleEligibility(product, amountYen, availNewYen, perBankCapYen) {
+        const remDays = getRemainingDays(product.endDate);
+        if (remDays !== null && remDays < 0) {
+          return { eligible: false, reason: "受付終了" };
+        }
+        const minAmt = getEffectiveMin(product);
+        if (amountYen < minAmt) {
+          return { eligible: false, reason: "最低" + formatMan(minAmt) + "から" };
+        }
+        if (product.maxAmount != null && amountYen > product.maxAmount) {
+          return { eligible: false, reason: "商品上限" + formatMan(product.maxAmount) + "超過" };
+        }
+        if (amountYen > perBankCapYen) {
+          return { eligible: false, reason: "1行上限" + formatMan(perBankCapYen) + "超過" };
+        }
+        const reqNew = getRequiredNewMoney(amountYen, product);
+        if (reqNew > availNewYen) {
+          return { eligible: false, reason: "新規資金不足（要" + formatMan(reqNew) + "）" };
+        }
+        return { eligible: true, reason: "" };
+      }
+
+      /**
+       * 配分配列の厳密バリデーション
+       */
+      function isValidAllocation(allocs, totalYen, availNewYen, perBankCapYen) {
+        let sumAmt = 0;
+        let sumNew = 0;
+        for (let i = 0; i < allocs.length; i++) {
+          const item = allocs[i];
+          const minAmt = getEffectiveMin(item.product);
+          const maxAmt = getEffectiveMax(item.product, perBankCapYen);
+          if (item.amountYen < minAmt || item.amountYen > maxAmt) return false;
+          sumAmt += item.amountYen;
+          sumNew += getRequiredNewMoney(item.amountYen, item.product);
+        }
+        if (sumAmt !== totalYen) return false;
+        if (sumNew > availNewYen) return false;
+        return true;
+      }
+
+      /**
+       * 2商品の最適配分（解析的端点探索）
+       */
+      function solveTwoProducts(p1, p2, totalYen, availNewYen, perBankCapYen, includeBonus) {
+        const min1 = getEffectiveMin(p1);
+        const max1 = getEffectiveMax(p1, perBankCapYen);
+        const min2 = getEffectiveMin(p2);
+        const max2 = getEffectiveMax(p2, perBankCapYen);
+        if (min1 > max1 || min2 > max2) return null;
+
+        let lo = Math.max(min1, totalYen - max2);
+        let hi = Math.min(max1, totalYen - min2);
+        if (lo > hi) return null;
+
+        // 新規資金線形不等式: (a1 - a2) * x1 <= availNewYen - b1 - b2 - a2 * totalYen
+        const c1 = getNewMoneyLinearCoeffs(p1);
+        const c2 = getNewMoneyLinearCoeffs(p2);
+        const diffA = c1.a - c2.a;
+        const rhs = availNewYen - c1.b - c2.b - c2.a * totalYen;
+
+        if (Math.abs(diffA) < 1e-12) {
+          if (rhs < -1e-9) return null;
+        } else if (diffA > 0) {
+          hi = Math.min(hi, Math.floor(rhs / diffA + 1e-9));
+        } else {
+          lo = Math.max(lo, Math.ceil(rhs / diffA - 1e-9));
+        }
+        if (lo > hi) return null;
+
+        const step = totalYen % 10000 === 0 ? 10000 : 1;
+        const snapLo = Math.ceil(lo / step) * step;
+        const snapHi = Math.floor(hi / step) * step;
+
+        const candidates = [];
+        if (snapLo <= snapHi) {
+          candidates.push(snapLo, snapHi);
+          if (snapLo + step <= snapHi) candidates.push(snapLo + step);
+          if (snapHi - step >= snapLo) candidates.push(snapHi - step);
+        }
+        // スナップで隙間が落ちた場合に備えて元の端点も確認
+        candidates.push(lo, hi);
+
+        const seen = new Set();
+        const r1 = getEffectiveRate(p1, includeBonus);
+        const r2 = getEffectiveRate(p2, includeBonus);
+        let best = null;
+
+        for (let i = 0; i < candidates.length; i++) {
+          const x1 = Math.round(candidates[i]);
+          if (seen.has(x1) || x1 < lo || x1 > hi) continue;
+          seen.add(x1);
+          const x2 = totalYen - x1;
+          const allocs = [
+            { product: p1, amountYen: x1 },
+            { product: p2, amountYen: x2 }
+          ];
+          if (!isValidAllocation(allocs, totalYen, availNewYen, perBankCapYen)) continue;
+
+          const net1 = calculateInterest(x1, p1, r1).netInterest;
+          const net2 = calculateInterest(x2, p2, r2).netInterest;
+          const totalNet = net1 + net2;
+          const reqNew = getRequiredNewMoney(x1, p1) + getRequiredNewMoney(x2, p2);
+
+          if (!best || totalNet > best.totalNet || (totalNet === best.totalNet && reqNew < best.reqNew)) {
+            best = { totalNet: totalNet, reqNew: reqNew, allocs: allocs };
+          }
+        }
+        return best;
+      }
+
+      /**
+       * 3商品の最適配分（重要境界点＋グリッド探索×2商品解析解法）
+       */
+      function solveThreeProducts(p1, p2, p3, totalYen, availNewYen, perBankCapYen, includeBonus) {
+        const min1 = getEffectiveMin(p1);
+        const max1 = getEffectiveMax(p1, perBankCapYen);
+        const min2 = getEffectiveMin(p2);
+        const max2 = getEffectiveMax(p2, perBankCapYen);
+        const min3 = getEffectiveMin(p3);
+        const max3 = getEffectiveMax(p3, perBankCapYen);
+        if (min1 > max1 || min2 > max2 || min3 > max3) return null;
+
+        const lo1 = Math.max(min1, totalYen - max2 - max3);
+        const hi1 = Math.min(max1, totalYen - min2 - min3);
+        if (lo1 > hi1) return null;
+
+        const baseStep = totalYen % 10000 === 0 ? 10000 : 1;
+        const c1 = getNewMoneyLinearCoeffs(p1);
+        const minNew2 = getRequiredNewMoney(min2, p2);
+        const minNew3 = getRequiredNewMoney(min3, p3);
+
+        // 探索する x1 の候補集合（境界点＋重要点＋均等グリッド）
+        const x1Set = new Set();
+        function addCandidate(val) {
+          const v = Math.round(val);
+          if (v >= lo1 && v <= hi1) x1Set.add(v);
+        }
+
+        addCandidate(lo1);
+        addCandidate(hi1);
+
+        // スナップ端点
+        const snapLo1 = Math.ceil(lo1 / baseStep) * baseStep;
+        const snapHi1 = Math.floor(hi1 / baseStep) * baseStep;
+        if (snapLo1 <= snapHi1) {
+          addCandidate(snapLo1);
+          addCandidate(snapHi1);
+        }
+
+        // 新規資金制約の境界点（p1に充てられる最大新規額）
+        if (c1.a > 0) {
+          const maxForP1 = Math.floor((availNewYen - c1.b - minNew2 - minNew3) / c1.a + 1e-9);
+          addCandidate(maxForP1);
+          addCandidate(Math.floor(maxForP1 / baseStep) * baseStep);
+          const fullNewForP1 = Math.floor((availNewYen - c1.b) / c1.a + 1e-9);
+          addCandidate(fullNewForP1);
+          addCandidate(Math.floor(fullNewForP1 / baseStep) * baseStep);
+        }
+
+        // p2 / p3 の上限・下限に合わせる境界点
+        addCandidate(totalYen - max2 - min3);
+        addCandidate(totalYen - min2 - max3);
+
+        // 均等グリッド（最大80点）
+        const span = snapHi1 - snapLo1;
+        if (span > 0) {
+          const gridStep = Math.max(baseStep, Math.ceil(span / 80 / baseStep) * baseStep);
+          for (let x = snapLo1; x <= snapHi1; x += gridStep) {
+            addCandidate(x);
+          }
+        }
+
+        const r1 = getEffectiveRate(p1, includeBonus);
+        let best = null;
+
+        x1Set.forEach(function (x1) {
+          const reqNew1 = getRequiredNewMoney(x1, p1);
+          const remNew = availNewYen - reqNew1;
+          if (remNew < 0) return;
+
+          const sub = solveTwoProducts(p2, p3, totalYen - x1, remNew, perBankCapYen, includeBonus);
+          if (!sub) return;
+
+          const net1 = calculateInterest(x1, p1, r1).netInterest;
+          const totalNet = net1 + sub.totalNet;
+          const totalReqNew = reqNew1 + sub.reqNew;
+          const allocs = [{ product: p1, amountYen: x1 }].concat(sub.allocs);
+
+          if (!best || totalNet > best.totalNet || (totalNet === best.totalNet && totalReqNew < best.reqNew)) {
+            best = { totalNet: totalNet, reqNew: totalReqNew, allocs: allocs };
+          }
+        });
+
+        return best;
+      }
+
+      /**
+       * プラン詳細の構築（利息・振込手数料・通常金利0.50%比較・注意点）
+       */
+      function buildPlanDetails(allocs, options) {
+        const ownedBanks = options.ownedBanks;
+        const transferFee = options.transferFee;
+        const includeBonus = options.includeBonus;
+
+        let totalGrossInterest = 0;
+        let totalTax = 0;
+        let totalNetInterest = 0;
+        let totalTransferFee = 0;
+        let totalRequiredNewMoney = 0;
+        let baselineNetInterest = 0;
+        let feeBankCount = 0;
+
+        const details = allocs.map(function (a) {
+          const p = a.product;
+          const effRate = getEffectiveRate(p, includeBonus);
+          const calc = calculateInterest(a.amountYen, p, effRate);
+          const isOwned = ownedBanks.has(p.bankName);
+          const fee = isOwned ? 0 : transferFee;
+          const reqNew = getRequiredNewMoney(a.amountYen, p);
+          const baseRate = options.defaultNormalRate != null ? options.defaultNormalRate : BASELINE_RATE_PERCENT;
+          const baseCalc = calculateInterest(a.amountYen, {
+            years: p.years,
+            ratePercent: baseRate,
+            compounding: "simple"
+          });
+
+          totalGrossInterest += calc.grossInterest;
+          totalTax += calc.tax;
+          totalNetInterest += calc.netInterest;
+          totalTransferFee += fee;
+          totalRequiredNewMoney += reqNew;
+          baselineNetInterest += baseCalc.netInterest;
+          if (!isOwned && fee > 0) feeBankCount += 1;
+
+          return {
+            product: p,
+            amountYen: a.amountYen,
+            effectiveRate: effRate,
+            bonusApplied: includeBonus && p.bonusRate > 0,
+            calc: calc,
+            isOwned: isOwned,
+            transferFee: fee,
+            requiredNewMoney: reqNew,
+            remainingDays: getRemainingDays(p.endDate)
+          };
+        });
+
+        // 預入金額が大きい順に並べて見やすくする
+        details.sort(function (a, b) {
+          if (b.amountYen !== a.amountYen) return b.amountYen - a.amountYen;
+          return b.calc.netInterest - a.calc.netInterest;
+        });
+
+        const effectiveNet = totalNetInterest - totalTransferFee;
+        const gainVsBaseline = effectiveNet - baselineNetInterest;
+        const totalReceive = options.totalYen + effectiveNet;
+
+        return {
+          key: details.map(function (d) { return d.product.id; }).sort().join("|"),
+          bankCount: details.length,
+          details: details,
+          totalYen: options.totalYen,
+          totalGrossInterest: totalGrossInterest,
+          totalTax: totalTax,
+          totalNetInterest: totalNetInterest,
+          totalTransferFee: totalTransferFee,
+          feeBankCount: feeBankCount,
+          effectiveNet: effectiveNet,
+          baselineNetInterest: baselineNetInterest,
+          gainVsBaseline: gainVsBaseline,
+          totalRequiredNewMoney: totalRequiredNewMoney,
+          totalReceive: totalReceive
+        };
+      }
+
+      /**
+       * 最適預け分けプラン上位3案の算出
+       */
+      function optimizeAllocations(products, options) {
+        const totalYen = options.totalYen;
+        const availNewYen = options.availNewYen;
+        const maxBanks = options.maxBanks;
+        const perBankCapYen = options.perBankCapYen;
+        const includeBonus = options.includeBonus;
+        const fallbackToNormal = Boolean(options.fallbackToNormal);
+        const defaultNormalRate = options.defaultNormalRate != null ? options.defaultNormalRate : BASELINE_RATE_PERCENT;
+
+        // 期限切れを除外（キャンペーン枠）
+        const activeProducts = products.filter(function (p) {
+          const rem = getRemainingDays(p.endDate);
+          return rem === null || rem >= 0;
+        });
+
+        // 対象外時の通常金利フォールバック枠を候補プールへ追加（各商品の個別 normalRatePercent 優先）
+        if (fallbackToNormal) {
+          const normalMap = {};
+          // 既に無条件・通年の通常商品がある銀行×年数を把握
+          activeProducts.forEach(function (p) {
+            const isUnrestricted = (!p.newMoneyRule || p.newMoneyRule.type === "none") && p.maxAmount == null && !p.endDate;
+            if (isUnrestricted) {
+              const key = p.bankName + "|" + p.years + "|" + p.compounding;
+              if (normalMap[key] === undefined || p.ratePercent > normalMap[key]) {
+                normalMap[key] = p.ratePercent;
+              }
+            }
+          });
+
+          const addedFallbackKeys = {};
+          products.forEach(function (p) {
+            const isRestricted = (p.newMoneyRule && p.newMoneyRule.type !== "none") || p.maxAmount != null || Boolean(p.endDate);
+            if (!isRestricted) return;
+            const nRate = getProductNormalRate(p, defaultNormalRate);
+            const key = p.bankName + "|" + p.years + "|" + p.compounding;
+            if (normalMap[key] !== undefined && normalMap[key] >= nRate) return;
+            if (addedFallbackKeys[key] !== undefined && addedFallbackKeys[key] >= nRate) return;
+            addedFallbackKeys[key] = nRate;
+
+            activeProducts.push({
+              id: p.id + "__normal",
+              bankName: p.bankName,
+              bankType: p.bankType || "",
+              productName: p.productName + "（通常金利適用）",
+              years: p.years,
+              ratePercent: nRate,
+              normalRatePercent: nRate,
+              compounding: p.compounding,
+              rateCategory: "通常金利（対象外時）",
+              minAmount: 10000,
+              maxAmount: null,
+              bonusRate: 0,
+              bonusCondition: null,
+              newMoneyRule: {
+                type: "none",
+                value: null,
+                note: "キャンペーン条件外（新規資金不足・期限切れ・上限超過等）のため、この金融機関の通常金利（年" + formatRate(nRate) + "）を適用しています。"
+              },
+              endDate: null,
+              officialUrl: p.officialUrl || null,
+              verified: p.verified,
+              postMaturityNote: p.postMaturityNote || null,
+              isNormalFallback: true
+            });
+          });
+        }
+
+        const plans = [];
+
+        // 1行プラン
+        for (let i = 0; i < activeProducts.length; i++) {
+          const p1 = activeProducts[i];
+          const alloc1 = [{ product: p1, amountYen: totalYen }];
+          if (isValidAllocation(alloc1, totalYen, availNewYen, perBankCapYen)) {
+            plans.push(buildPlanDetails(alloc1, options));
+          }
+        }
+
+        // 2行プラン（異なる金融機関）
+        if (maxBanks >= 2) {
+          for (let i = 0; i < activeProducts.length; i++) {
+            for (let j = i + 1; j < activeProducts.length; j++) {
+              if (activeProducts[i].bankName === activeProducts[j].bankName) continue;
+              const sol2 = solveTwoProducts(
+                activeProducts[i],
+                activeProducts[j],
+                totalYen,
+                availNewYen,
+                perBankCapYen,
+                includeBonus
+              );
+              if (sol2) {
+                plans.push(buildPlanDetails(sol2.allocs, options));
+              }
+            }
+          }
+        }
+
+        // 3行プラン（すべて異なる金融機関）
+        if (maxBanks >= 3) {
+          for (let i = 0; i < activeProducts.length; i++) {
+            for (let j = i + 1; j < activeProducts.length; j++) {
+              if (activeProducts[i].bankName === activeProducts[j].bankName) continue;
+              for (let k = j + 1; k < activeProducts.length; k++) {
+                if (
+                  activeProducts[k].bankName === activeProducts[i].bankName ||
+                  activeProducts[k].bankName === activeProducts[j].bankName
+                ) {
+                  continue;
+                }
+                const sol3 = solveThreeProducts(
+                  activeProducts[i],
+                  activeProducts[j],
+                  activeProducts[k],
+                  totalYen,
+                  availNewYen,
+                  perBankCapYen,
+                  includeBonus
+                );
+                if (sol3) {
+                  plans.push(buildPlanDetails(sol3.allocs, options));
+                }
+              }
+            }
+          }
+        }
+
+        // 実質手取り降順 → 行数が少ない順（同額ならシンプル優先） → 必要新規資金が少ない順
+        plans.sort(function (a, b) {
+          if (b.effectiveNet !== a.effectiveNet) return b.effectiveNet - a.effectiveNet;
+          if (a.bankCount !== b.bankCount) return a.bankCount - b.bankCount;
+          if (a.totalRequiredNewMoney !== b.totalRequiredNewMoney) {
+            return a.totalRequiredNewMoney - b.totalRequiredNewMoney;
+          }
+          return a.key.localeCompare(b.key);
+        });
+
+        // 冗長な分散プラン（真の部分集合プランより実質手取りが低い/同額のプラン）を除外
+        // 例: 「A銀行300万円」より手取りが低い「A銀行299万円＋B銀行1万円」などを省き、実質的に意味のある上位3案を提示
+        const selected = [];
+        for (let i = 0; i < plans.length; i++) {
+          const candidate = plans[i];
+          const candIds = candidate.details.map(function (d) { return d.product.id; });
+          const isDominated = selected.some(function (better) {
+            if (better.bankCount >= candidate.bankCount) return false;
+            return better.details.every(function (d) {
+              return candIds.indexOf(d.product.id) !== -1;
+            });
+          });
+          if (!isDominated) {
+            selected.push(candidate);
+            if (selected.length >= 3) break;
+          }
+        }
+
+        return selected;
+      }
+
+      /**
+       * 終了日バッジHTML生成（30日以内強調）
+       */
+      function renderEndDateBadge(endDateStr) {
+        const rem = getRemainingDays(endDateStr);
+        if (rem === null) return "";
+        if (rem < 0) {
+          return '<span class="tag tag-ineligible">受付終了（' + escapeHtml(endDateStr) + '）</span>';
+        }
+        if (rem === 0) {
+          return '<span class="tag tag-soon">本日終了（' + escapeHtml(endDateStr) + '）</span>';
+        }
+        if (rem <= ENDING_SOON_DAYS) {
+          return '<span class="tag tag-soon">まもなく終了（残り' + rem + '日 / 〜' + escapeHtml(endDateStr) + '）</span>';
+        }
+        return '<span class="tag tag-normal">〜' + escapeHtml(endDateStr) + '</span>';
+      }
+
+      function buildBasisText(product, principalYen, effectiveRate) {
+        const rateStr = formatRate(effectiveRate);
+        if (product.compounding === "simple") {
+          return {
+            summary: "単利・年利 " + rateStr + "・" + product.years + "年間",
+            formula: formatYen(principalYen) + " × " + rateStr + " × " + product.years + "年（円未満切捨） → 税率20.315%（円未満切捨）"
+          };
+        }
+        const periods = product.years * 2;
+        return {
+          summary: "半年複利・年利 " + rateStr + "・" + product.years + "年間（複利" + periods + "回）",
+          formula: formatYen(principalYen) + " × {(1 + " + rateStr + "÷2)^" + periods + " − 1}（円未満切捨） → 税率20.315%（円未満切捨）"
+        };
+      }
+
+      /**
+       * 既存口座チェックボックスをデータから動的生成
+       */
+      function initOwnedBankCheckboxes() {
+        const bankNames = [];
+        activeProducts.forEach(function (p) {
+          if (bankNames.indexOf(p.bankName) === -1) {
+            bankNames.push(p.bankName);
+          }
+        });
+
+        // 切り替え後のデータに存在しない銀行は選択状態から除外
+        Array.from(state.ownedBanks).forEach(function (name) {
+          if (bankNames.indexOf(name) === -1) state.ownedBanks.delete(name);
+        });
+
+        ownedBanksGroup.innerHTML = bankNames
+          .map(function (name, idx) {
+            const id = "ownedBank_" + idx;
+            const isChecked = state.ownedBanks.has(name);
+            return (
+              '<label class="bank-chip' + (isChecked ? ' checked' : '') + '" for="' + id + '">' +
+                '<input type="checkbox" id="' + id + '" value="' + escapeHtml(name) + '"' + (isChecked ? ' checked' : '') + '>' +
+                '<span>' + escapeHtml(name) + '</span>' +
+              '</label>'
+            );
+          })
+          .join("");
+
+        ownedBanksGroup.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            if (cb.checked) {
+              state.ownedBanks.add(cb.value);
+              cb.closest(".bank-chip").classList.add("checked");
+            } else {
+              state.ownedBanks.delete(cb.value);
+              cb.closest(".bank-chip").classList.remove("checked");
+            }
+            updateOwnedBankHint();
+            render();
+          });
+        });
+        updateOwnedBankHint();
+      }
+
+      function updateOwnedBankHint() {
+        const count = state.ownedBanks.size;
+        ownedBankHint.textContent = "選択済み " + count + "行（チェック先は振込手数料0円）";
+      }
+
+      function updateFilterCounts() {
+        const counts = { all: activeProducts.length, "1": 0, "3": 0, "5": 0 };
+        activeProducts.forEach(function (item) {
+          const key = String(item.years);
+          if (counts[key] !== undefined) counts[key] += 1;
+        });
+        document.querySelectorAll("[data-count]").forEach(function (el) {
+          const key = el.getAttribute("data-count");
+          el.textContent = (counts[key] || 0) + "件";
+        });
+      }
+
+      function updatePresetActive(amountMan, newMoneyMan) {
+        presetButtons.forEach(function (btn) {
+          const val = Number(btn.getAttribute("data-amount"));
+          btn.classList.toggle("active", val === amountMan);
+        });
+        newPresetButtons.forEach(function (btn) {
+          const mode = btn.getAttribute("data-new-mode");
+          let isActive = false;
+          if (mode === "full") isActive = newMoneyMan === amountMan;
+          else if (mode === "half") isActive = newMoneyMan === Math.floor(amountMan / 2);
+          else isActive = newMoneyMan === Number(mode);
+          btn.classList.toggle("active", isActive);
+        });
+      }
+
+      function updateOptionsSummary() {
+        optionsSummaryMeta.textContent =
+          "最大" + state.maxBanks + "行 ／ 上限" + yenFormatter.format(state.perBankCapMan) +
+          "万円 ／ 手数料" + yenFormatter.format(state.transferFee) + "円 ／ 上乗せ" +
+          (state.includeBonus ? "ON" : "OFF") + " ／ 対象外→通常金利" +
+          (state.fallbackToNormal ? "ON(" + formatRate(state.defaultNormalRate) + ")" : "OFF");
+      }
+
+      function showValidationError(message, targetWrap) {
+        amountWrap.classList.toggle("is-invalid", targetWrap === "amount" || targetWrap === "both");
+        newMoneyWrap.classList.toggle("is-invalid", targetWrap === "new" || targetWrap === "both");
+        amountError.textContent = message;
+        amountError.classList.add("visible");
+        planSummaryMeta.textContent = "";
+        summaryMeta.textContent = "";
+        planList.innerHTML =
+          '<div class="empty-state">入力条件を修正すると、最適預け分けプランが表示されます。</div>';
+        rankingList.innerHTML =
+          '<div class="empty-state">有効な金額を入力すると、単体商品ランキングが表示されます。</div>';
+      }
+
+      function clearValidationError() {
+        amountWrap.classList.remove("is-invalid");
+        newMoneyWrap.classList.remove("is-invalid");
+        amountError.textContent = "";
+        amountError.classList.remove("visible");
+      }
+
+      /**
+       * Step 2: 最適預け分けプラン（上位3案）の描画
+       */
+      function renderOptimalPlans(plans, options) {
+        if (plans.length === 0) {
+          planSummaryMeta.textContent = "条件一致プラン 0件";
+          planList.innerHTML =
+            '<div class="empty-state">' +
+              '現在の条件（預入総額・新規資金・最大分散行数・1行あたり上限）を満たす預け分けプランが見つかりませんでした。' +
+              '<p>ヒント：詳細オプションで「最大分散行数」や「1行あたりの上限」を広げる、または「新規資金」を増やしてお試しください。</p>' +
+            '</div>';
+          return;
+        }
+
+        const best = plans[0];
+        planSummaryMeta.innerHTML =
+          "提案プラン: " + plans.length + "案 ／ 最高実質手取り: <strong>+" + formatYen(best.effectiveNet) + "</strong>";
+
+        const html = plans
+          .map(function (plan, index) {
+            const rank = index + 1;
+            const bankListLabel = plan.details
+              .map(function (d) { return d.product.bankName + "（" + formatMan(d.amountYen) + "）"; })
+              .join(" ＋ ");
+
+            const gainSign = plan.gainVsBaseline >= 0 ? "+" : "−";
+            const gainAbs = formatYen(Math.abs(plan.gainVsBaseline));
+            const baseRateLabel = formatRate(options.defaultNormalRate != null ? options.defaultNormalRate : BASELINE_RATE_PERCENT);
+            const gainBannerHtml = plan.gainVsBaseline > 0
+              ? '<div class="gain-banner tabular"><span>通常金利（年' + baseRateLabel + '）より</span><span class="gain-val">+' + gainAbs + ' お得！</span></div>'
+              : '<div class="gain-banner is-neutral tabular"><span>通常金利（年' + baseRateLabel + '）との差：' + gainSign + gainAbs + '</span></div>';
+
+            const allocHtml = plan.details
+              .map(function (d) {
+                const p = d.product;
+                const isCampaign = p.rateCategory === "キャンペーン金利";
+                const isCompound = p.compounding === "semiannual";
+                const basis = buildBasisText(p, d.amountYen, d.effectiveRate);
+                const rateText = d.bonusApplied
+                  ? "年 " + formatRate(d.effectiveRate) + "（基本" + formatRate(p.ratePercent) + "＋上乗せ" + formatRate(p.bonusRate) + "）"
+                  : "年 " + formatRate(d.effectiveRate);
+
+                return (
+                  '<div class="alloc-item">' +
+                    '<div class="alloc-top">' +
+                      '<div class="alloc-title">' +
+                        '<div class="alloc-bank">' + escapeHtml(p.bankName) + '</div>' +
+                        '<div class="alloc-product">' + escapeHtml(p.productName) + '</div>' +
+                        '<div class="tag-row">' +
+                          '<span class="tag ' + (p.isNormalFallback ? "tag-fallback-normal" : (isCampaign ? "tag-campaign" : "tag-normal")) + '">' + escapeHtml(p.rateCategory) + '</span>' +
+                          '<span class="tag tag-term">' + p.years + '年</span>' +
+                          '<span class="tag ' + (isCompound ? "tag-compound" : "tag-simple") + '">' + (isCompound ? "半年複利" : "単利") + '</span>' +
+                          '<span class="tag tag-newmoney">' + escapeHtml(getNewMoneyShortLabel(p)) + '</span>' +
+                          (d.isOwned
+                            ? '<span class="tag tag-owned">既存口座・振込手数料0円</span>'
+                            : '<span class="tag tag-fee">他行振込手数料 −' + formatYen(d.transferFee) + '</span>') +
+                          renderEndDateBadge(p.endDate) +
+                          (!p.verified ? '<span class="tag tag-unverified">未確認</span>' : '') +
+                        '</div>' +
+                      '</div>' +
+                      '<div class="alloc-amount-box">' +
+                        '<div class="alloc-amount-label">配分預入額</div>' +
+                        '<div class="alloc-amount-value tabular">' + formatMan(d.amountYen) + '</div>' +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="alloc-stats tabular">' +
+                      '<span>適用金利: <strong>' + escapeHtml(rateText) + '</strong></span>' +
+                      '<span>必要新規資金: <strong>' + formatYen(d.requiredNewMoney) + '</strong></span>' +
+                      '<span>税引前利息: <strong>' + formatYen(d.calc.grossInterest) + '</strong></span>' +
+                      '<span>税金(20.315%): <strong>−' + formatYen(d.calc.tax) + '</strong></span>' +
+                      '<span>税引後利息: <strong class="net-em">+' + formatYen(d.calc.netInterest) + '</strong></span>' +
+                      '<span>根拠: ' + escapeHtml(basis.summary) + '</span>' +
+                    '</div>' +
+                  '</div>'
+                );
+              })
+              .join("");
+
+            // 注意点の収集（新規資金条件・上乗せ条件・満期後の金利・未確認データ）
+            const notes = [];
+            plan.details.forEach(function (d) {
+              const p = d.product;
+              if (p.newMoneyRule && p.newMoneyRule.note) {
+                notes.push("【新規資金｜" + p.bankName + "】" + p.newMoneyRule.note);
+              }
+              if (d.bonusApplied && p.bonusCondition) {
+                notes.push("【上乗せ条件｜" + p.bankName + "】年+" + formatRate(p.bonusRate) + "の適用には「" + p.bonusCondition + "」の達成が必要です。");
+              }
+              if (p.postMaturityNote) {
+                notes.push("【満期後の金利｜" + p.bankName + "】" + p.postMaturityNote);
+              }
+              if (!p.verified) {
+                notes.push("【未確認データ｜" + p.bankName + "】金利・条件が未確認のため、申込前に公式サイト等で最新情報をご確認ください。");
+              }
+            });
+
+            return (
+              '<article class="plan-card ' + (rank === 1 ? "is-best" : "") + '">' +
+                '<div class="plan-header">' +
+                  '<div class="plan-title-wrap">' +
+                    '<div class="plan-badge plan-' + rank + '">' + (rank === 1 ? "おすすめ 第1案" : "第" + rank + "案") + '</div>' +
+                    '<div>' +
+                      '<h3 class="plan-heading">' + (plan.bankCount === 1 ? '1行集中プラン' : plan.bankCount + '行へ預け分けプラン') + '</h3>' +
+                      '<div class="plan-sub">' + escapeHtml(bankListLabel) + '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  gainBannerHtml +
+                '</div>' +
+
+                '<div class="plan-metrics">' +
+                  '<div class="metric-box highlight">' +
+                    '<div class="metric-label">実質手取り（利息−手数料）</div>' +
+                    '<div class="metric-value tabular">+' + formatYen(plan.effectiveNet) + '</div>' +
+                    '<div class="metric-sub tabular">通常金利(' + baseRateLabel + ')時 +' + formatYen(plan.baselineNetInterest) + '</div>' +
+                  '</div>' +
+                  '<div class="metric-box">' +
+                    '<div class="metric-label">税引後利息 合計</div>' +
+                    '<div class="metric-value tabular">+' + formatYen(plan.totalNetInterest) + '</div>' +
+                    '<div class="metric-sub tabular">税引前 ' + formatYen(plan.totalGrossInterest) + '</div>' +
+                  '</div>' +
+                  '<div class="metric-box">' +
+                    '<div class="metric-label">振込手数料 合計</div>' +
+                    '<div class="metric-value tabular">−' + formatYen(plan.totalTransferFee) + '</div>' +
+                    '<div class="metric-sub">' + (plan.feeBankCount > 0 ? "他行振込 " + plan.feeBankCount + "行分" : "すべて既存口座 / 0円") + '</div>' +
+                  '</div>' +
+                  '<div class="metric-box">' +
+                    '<div class="metric-label">必要新規資金</div>' +
+                    '<div class="metric-value tabular">' + formatYen(plan.totalRequiredNewMoney) + '</div>' +
+                    '<div class="metric-sub tabular">用意可能 ' + formatYen(options.availNewYen) + ' 以内</div>' +
+                  '</div>' +
+                  '<div class="metric-box total">' +
+                    '<div class="metric-label">元本＋実質手取りの合計</div>' +
+                    '<div class="metric-value tabular">' + formatYen(plan.totalReceive) + '</div>' +
+                    '<div class="metric-sub tabular">元本 ' + formatYen(plan.totalYen) + '</div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="alloc-list">' + allocHtml + '</div>' +
+
+                '<div class="plan-notes">' +
+                  '<div class="plan-notes-title">このプランの注意点（新規資金条件・上乗せ条件・満期後の金利）</div>' +
+                  '<ul>' +
+                    notes.map(function (n) { return "<li>" + escapeHtml(n) + "</li>"; }).join("") +
+                  '</ul>' +
+                '</div>' +
+              '</article>'
+            );
+          })
+          .join("");
+
+        planList.innerHTML = html;
+      }
+
+      /**
+       * Step 1継承: 単体商品ランキングの描画
+       */
+      function renderSingleRanking(filteredProducts, options) {
+        if (filteredProducts.length === 0) {
+          summaryMeta.textContent = "対象 0件";
+          rankingList.innerHTML = '<div class="empty-state">条件に一致する定期預金がありません。</div>';
+          return;
+        }
+
+        const ranked = filteredProducts
+          .map(function (product) {
+            const campaignRate = getEffectiveRate(product, options.includeBonus);
+            const elig = checkSingleEligibility(product, options.totalYen, options.availNewYen, options.perBankCapYen);
+            const appliedNormalFallback = !elig.eligible && Boolean(options.fallbackToNormal);
+            const normalRate = getProductNormalRate(product, options.defaultNormalRate);
+            const effRate = appliedNormalFallback ? normalRate : campaignRate;
+            const calc = calculateInterest(options.totalYen, product, effRate);
+            return {
+              product: product,
+              effectiveRate: effRate,
+              campaignRate: campaignRate,
+              normalRate: normalRate,
+              appliedNormalFallback: appliedNormalFallback,
+              bonusApplied: !appliedNormalFallback && options.includeBonus && product.bonusRate > 0,
+              calc: calc,
+              elig: elig
+            };
+          })
+          .sort(function (a, b) {
+            if (b.calc.netInterest !== a.calc.netInterest) {
+              return b.calc.netInterest - a.calc.netInterest;
+            }
+            if (b.effectiveRate !== a.effectiveRate) {
+              return b.effectiveRate - a.effectiveRate;
+            }
+            return a.product.years - b.product.years;
+          });
+
+        const topNet = ranked[0].calc.netInterest;
+        summaryMeta.innerHTML =
+          "表示中: " + ranked.length + "件 ／ 最高手取り利息: <strong>+" + formatYen(topNet) + "</strong>";
+
+        const cardsHtml = ranked
+          .map(function (entry, index) {
+            const rank = index + 1;
+            const p = entry.product;
+            const c = entry.calc;
+            const rankClass = rank <= 3 ? "rank-" + rank : "";
+            const isCampaign = p.rateCategory === "キャンペーン金利";
+            const isCompound = p.compounding === "semiannual";
+            const basis = buildBasisText(p, options.totalYen, entry.effectiveRate);
+            const rangeText = formatMan(p.minAmount) + "〜" + (p.maxAmount != null ? formatMan(p.maxAmount) : "上限なし");
+
+            return (
+              '<article class="rank-card ' + (rank === 1 ? "is-top " : "") + (!entry.elig.eligible && !entry.appliedNormalFallback ? "is-ineligible" : "") + '">' +
+                '<div class="card-top">' +
+                  '<div class="card-identity">' +
+                    '<div class="rank-badge ' + rankClass + '" aria-label="第' + rank + '位">' +
+                      '<span class="rank-num tabular">' + rank + '</span>' +
+                      '<span class="rank-label">位</span>' +
+                    '</div>' +
+                    '<div class="product-meta">' +
+                      '<div class="bank-row">' +
+                        '<span class="bank-name">' + escapeHtml(p.bankName) + '</span>' +
+                      '</div>' +
+                      '<h3 class="product-name">' + escapeHtml(p.productName) + '</h3>' +
+                      '<div class="tag-row">' +
+                        '<span class="tag ' + (isCampaign ? "tag-campaign" : "tag-normal") + '">' + escapeHtml(p.rateCategory) + '</span>' +
+                        '<span class="tag tag-term">預入期間 ' + p.years + '年</span>' +
+                        '<span class="tag ' + (isCompound ? "tag-compound" : "tag-simple") + '">' + (isCompound ? "半年複利" : "単利") + '</span>' +
+                        '<span class="tag tag-newmoney">' + escapeHtml(getNewMoneyShortLabel(p)) + '</span>' +
+                        renderEndDateBadge(p.endDate) +
+                        (!p.verified ? '<span class="tag tag-unverified">未確認</span>' : '') +
+                        (entry.appliedNormalFallback
+                          ? '<span class="tag tag-fallback-normal">対象外（' + escapeHtml(entry.elig.reason) + '）→ 通常金利 年' + formatRate(entry.normalRate) + ' 適用</span>'
+                          : (!entry.elig.eligible ? '<span class="tag tag-ineligible">単体条件外：' + escapeHtml(entry.elig.reason) + '</span>' : '')) +
+                      '</div>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="rate-box">' +
+                    '<span class="rate-box-label">' + (entry.appliedNormalFallback ? '通常金利（対象外時）' : '適用金利（税引前）') + '</span>' +
+                    '<div class="rate-box-value tabular"><span>年</span> ' + formatRate(entry.effectiveRate).replace("%", "") + '<span>%</span></div>' +
+                    (entry.appliedNormalFallback
+                      ? '<div class="rate-box-bonus tabular">キャンペーン時 年' + formatRate(entry.campaignRate) + '</div>'
+                      : (p.bonusRate > 0
+                        ? '<div class="rate-box-bonus tabular">' + (entry.bonusApplied ? "上乗せ+" + formatRate(p.bonusRate) + "適用中" : "条件達成で+" + formatRate(p.bonusRate)) + '</div>'
+                        : '')) +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="metrics-grid">' +
+                  '<div class="metric-box highlight">' +
+                    '<div class="metric-label">税引後手取り利息</div>' +
+                    '<div class="metric-value tabular">+' + formatYen(c.netInterest) + '</div>' +
+                    '<div class="metric-sub tabular">税引前 − 税金</div>' +
+                  '</div>' +
+                  '<div class="metric-box">' +
+                    '<div class="metric-label">税引前利息</div>' +
+                    '<div class="metric-value tabular">' + formatYen(c.grossInterest) + '</div>' +
+                    '<div class="metric-sub">円未満切り捨て</div>' +
+                  '</div>' +
+                  '<div class="metric-box">' +
+                    '<div class="metric-label">税金（20.315%）</div>' +
+                    '<div class="metric-value tabular">−' + formatYen(c.tax) + '</div>' +
+                    '<div class="metric-sub">円未満切り捨て</div>' +
+                  '</div>' +
+                  '<div class="metric-box total">' +
+                    '<div class="metric-label">元本＋税引後利息の合計</div>' +
+                    '<div class="metric-value tabular">' + formatYen(c.totalAmount) + '</div>' +
+                    '<div class="metric-sub tabular">元本 ' + formatYen(c.principalYen) + '</div>' +
+                  '</div>' +
+                '</div>' +
+
+                '<div class="basis-box">' +
+                  '<span class="basis-main">計算根拠：' + (entry.appliedNormalFallback ? '通常金利適用（キャンペーン対象外：' + escapeHtml(entry.elig.reason) + '）｜' : '') + escapeHtml(basis.summary) + '</span>' +
+                  '<span class="basis-formula tabular">' + escapeHtml(basis.formula) + '</span>' +
+                '</div>' +
+
+                '<div class="product-extra">' +
+                  '<span>預入範囲：' + escapeHtml(rangeText) + ' ／ 通常金利：年' + formatRate(entry.normalRate) + (p.normalRatePercent == null ? '（基準値）' : '') + (p.bonusCondition ? ' ／ 上乗せ条件：' + escapeHtml(p.bonusCondition) : '') + '</span>' +
+                  (p.officialUrl
+                    ? '<a href="' + escapeHtml(p.officialUrl) + '" target="_blank" rel="noopener noreferrer">公式案内ページ（ダミーURL） ↗</a>'
+                    : '') +
+                '</div>' +
+              '</article>'
+            );
+          })
+          .join("");
+
+        rankingList.innerHTML = cardsHtml;
+      }
+
+      function render() {
+        if (activeProducts.length === 0) {
+          showValidationError("キャンペーンデータ（data/campaigns.js）を読み込めませんでした。同じフォルダ構成で開いているかご確認ください。", "both");
+          return;
+        }
+
+        const rawAmount = amountInput.value.trim();
+        const rawNew = newMoneyInput.value.trim();
+        if (rawAmount === "") {
+          updatePresetActive(NaN, NaN);
+          yenPreview.textContent = "入力エラー";
+          showValidationError("預入予定総額を入力してください（例：300）。", "amount");
+          return;
+        }
+
+        const parsedAmount = Number(rawAmount);
+        if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_AMOUNT_MAN || parsedAmount > MAX_AMOUNT_MAN) {
+          updatePresetActive(NaN, NaN);
+          yenPreview.textContent = "入力エラー";
+          showValidationError("預入予定総額は 1万円〜100,000万円（10億円）の範囲で入力してください。", "amount");
+          return;
+        }
+
+        const parsedNew = rawNew === "" ? 0 : Number(rawNew);
+        if (!Number.isFinite(parsedNew) || parsedNew < 0) {
+          updatePresetActive(parsedAmount, NaN);
+          newMoneyPreview.textContent = "入力エラー";
+          showValidationError("新規資金は 0万円以上の数値で入力してください。", "new");
+          return;
+        }
+        if (parsedNew > parsedAmount) {
+          updatePresetActive(parsedAmount, NaN);
+          newMoneyPreview.textContent = "総額超過";
+          showValidationError("新規資金は預入予定総額（" + parsedAmount + "万円）以下で入力してください。", "new");
+          return;
+        }
+
+        const parsedCap = Number(perBankCapInput.value);
+        if (!Number.isFinite(parsedCap) || parsedCap < 1) {
+          showValidationError("1行あたりの上限は 1万円以上で入力してください。", "none");
+          return;
+        }
+
+        const parsedFee = Number(transferFeeInput.value);
+        if (!Number.isFinite(parsedFee) || parsedFee < 0) {
+          showValidationError("振込手数料は 0円以上で入力してください。", "none");
+          return;
+        }
+
+        const parsedNormalRate = Number(defaultNormalRateInput.value);
+        if (!Number.isFinite(parsedNormalRate) || parsedNormalRate < 0 || parsedNormalRate > 20) {
+          showValidationError("未設定時の通常金利は 0%〜20% の範囲で入力してください。", "none");
+          return;
+        }
+
+        clearValidationError();
+        state.amountMan = parsedAmount;
+        state.newMoneyMan = parsedNew;
+        state.perBankCapMan = parsedCap;
+        state.transferFee = Math.round(parsedFee);
+        state.defaultNormalRate = parsedNormalRate;
+
+        updatePresetActive(parsedAmount, parsedNew);
+        updateOptionsSummary();
+
+        const totalYen = Math.round(parsedAmount * 10000);
+        const availNewYen = Math.round(parsedNew * 10000);
+        const perBankCapYen = Math.round(parsedCap * 10000);
+
+        yenPreview.textContent = "= " + formatYen(totalYen);
+        newMoneyPreview.textContent = "= " + formatYen(availNewYen);
+
+        const filtered = activeProducts.filter(function (product) {
+          if (state.termFilter === "all") return true;
+          return String(product.years) === state.termFilter;
+        });
+
+        const options = {
+          totalYen: totalYen,
+          availNewYen: availNewYen,
+          maxBanks: state.maxBanks,
+          perBankCapYen: perBankCapYen,
+          ownedBanks: state.ownedBanks,
+          transferFee: state.transferFee,
+          includeBonus: state.includeBonus,
+          fallbackToNormal: state.fallbackToNormal,
+          defaultNormalRate: state.defaultNormalRate
+        };
+
+        const bestPlans = optimizeAllocations(filtered, options);
+        renderOptimalPlans(bestPlans, options);
+        renderSingleRanking(filtered, options);
+      }
+
+      // --- イベント設定 ---
+      amountInput.addEventListener("input", function () {
+        // 総額を下げて新規資金が総額を超えた場合は自動で総額に丸めて操作しやすくする
+        const amt = Number(amountInput.value);
+        const nm = Number(newMoneyInput.value);
+        if (Number.isFinite(amt) && amt >= MIN_AMOUNT_MAN && Number.isFinite(nm) && nm > amt) {
+          newMoneyInput.value = String(amt);
+        }
+        render();
+      });
+
+      newMoneyInput.addEventListener("input", render);
+
+      presetButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const nextAmt = Number(btn.getAttribute("data-amount"));
+          amountInput.value = String(nextAmt);
+          if (Number(newMoneyInput.value) > nextAmt) {
+            newMoneyInput.value = String(nextAmt);
+          }
+          render();
+        });
+      });
+
+      newPresetButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const amt = Number(amountInput.value);
+          if (!Number.isFinite(amt) || amt < MIN_AMOUNT_MAN) return;
+          const mode = btn.getAttribute("data-new-mode");
+          if (mode === "full") newMoneyInput.value = String(amt);
+          else if (mode === "half") newMoneyInput.value = String(Math.floor(amt / 2));
+          else newMoneyInput.value = String(Math.min(amt, Number(mode)));
+          render();
+        });
+      });
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.termFilter = btn.getAttribute("data-term");
+          filterButtons.forEach(function (other) {
+            const isActive = other === btn;
+            other.classList.toggle("active", isActive);
+            other.setAttribute("aria-pressed", String(isActive));
+          });
+          render();
+        });
+      });
+
+      maxBanksButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.maxBanks = Number(btn.getAttribute("data-max-banks"));
+          maxBanksButtons.forEach(function (other) {
+            const isActive = other === btn;
+            other.classList.toggle("active", isActive);
+            other.setAttribute("aria-pressed", String(isActive));
+          });
+          render();
+        });
+      });
+
+      perBankCapInput.addEventListener("input", render);
+      transferFeeInput.addEventListener("input", render);
+
+      bonusToggle.addEventListener("change", function () {
+        state.includeBonus = bonusToggle.checked;
+        bonusToggleCard.classList.toggle("is-on", state.includeBonus);
+        render();
+      });
+
+      normalFallbackToggle.addEventListener("change", function () {
+        state.fallbackToNormal = normalFallbackToggle.checked;
+        normalFallbackToggleCard.classList.toggle("is-on", state.fallbackToNormal);
+        render();
+      });
+
+      defaultNormalRateInput.addEventListener("input", render);
+
+      // --- Step 4: データソース切替＆GAS取得（失敗時はローカルへ自動フォールバック） ---
+      function setDataSourceUi(pillText, pillClass, noticeText, noticeOk) {
+        dataSourceStatusPill.textContent = pillText;
+        dataSourceStatusPill.className = "ds-status-pill tabular" + (pillClass ? " " + pillClass : "");
+        if (noticeText) {
+          dataSourceNotice.textContent = noticeText;
+          dataSourceNotice.className = "ds-notice visible" + (noticeOk ? " is-ok" : "");
+        } else {
+          dataSourceNotice.textContent = "";
+          dataSourceNotice.className = "ds-notice";
+        }
+      }
+
+      function updateDataSourceModeButtons() {
+        dataSourceModeButtons.forEach(function (btn) {
+          const active = btn.getAttribute("data-ds-mode") === state.dataSourceMode;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+      }
+
+      function applyProducts(nextProducts) {
+        activeProducts = nextProducts;
+        initOwnedBankCheckboxes();
+        updateFilterCounts();
+        render();
+      }
+
+      function normalizeGasCampaigns(rawList) {
+        return rawList
+          .filter(function (item) {
+            return item && typeof item === "object" && item.bankName && item.productName && Number(item.years) > 0;
+          })
+          .map(function (item) {
+            const rule = item.newMoneyRule && typeof item.newMoneyRule === "object"
+              ? item.newMoneyRule
+              : { type: "none", value: null, note: "" };
+            return {
+              id: String(item.id || ""),
+              bankName: String(item.bankName),
+              bankType: String(item.bankType || ""),
+              productName: String(item.productName),
+              years: Number(item.years),
+              ratePercent: Number(item.ratePercent || 0),
+              normalRatePercent: item.normalRatePercent != null && item.normalRatePercent !== "" ? Number(item.normalRatePercent) : null,
+              compounding: item.compounding === "semiannual" ? "semiannual" : "simple",
+              rateCategory: String(item.rateCategory || "キャンペーン金利"),
+              minAmount: Number(item.minAmount || 0),
+              maxAmount: item.maxAmount != null && item.maxAmount !== "" ? Number(item.maxAmount) : null,
+              bonusRate: Number(item.bonusRate || 0),
+              bonusCondition: item.bonusCondition || null,
+              newMoneyRule: {
+                type: rule.type || "none",
+                value: rule.value != null && rule.value !== "" ? Number(rule.value) : null,
+                note: rule.note ? String(rule.note) : ""
+              },
+              endDate: item.endDate || null,
+              officialUrl: item.officialUrl || null,
+              verified: Boolean(item.verified),
+              postMaturityNote: item.postMaturityNote || null
+            };
+          });
+      }
+
+      function loadDataSource() {
+        const localFallback = getLocalProducts();
+
+        if (state.dataSourceMode !== "gas") {
+          applyProducts(localFallback);
+          setDataSourceUi(
+            "ローカル（data/campaigns.js）使用中・" + localFallback.length + "件",
+            "",
+            "",
+            false
+          );
+          return Promise.resolve({ source: "local", count: localFallback.length });
+        }
+
+        const url = state.gasUrl.trim();
+        if (!url || !/^https?:\/\//i.test(url)) {
+          applyProducts(localFallback);
+          setDataSourceUi(
+            "GAS未設定 → ローカルへ自動フォールバック（" + localFallback.length + "件）",
+            "is-fallback",
+            "GAS ウェブアプリ URL が未設定のため、ローカルの data/campaigns.js を使用しています。",
+            false
+          );
+          return Promise.resolve({ source: "fallback", reason: "url_missing", count: localFallback.length });
+        }
+
+        setDataSourceUi("GAS から最新データを取得中...", "", "", false);
+
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timerId = controller
+          ? setTimeout(function () { controller.abort(); }, GAS_FETCH_TIMEOUT_MS)
+          : null;
+
+        return fetch(url, controller ? { signal: controller.signal } : undefined)
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            return res.json();
+          })
+          .then(function (payload) {
+            const rawList = Array.isArray(payload)
+              ? payload
+              : (payload && payload.ok !== false && Array.isArray(payload.campaigns) ? payload.campaigns : null);
+            if (!rawList) {
+              throw new Error((payload && payload.error) ? payload.error : "レスポンス形式が不正です");
+            }
+            const normalized = normalizeGasCampaigns(rawList);
+            if (normalized.length === 0) {
+              throw new Error("公開対象（verified: true）のデータが0件です");
+            }
+            applyProducts(normalized);
+            setDataSourceUi(
+              "GAS最新データ使用中・" + normalized.length + "件",
+              "is-gas",
+              "Googleスプレッドシート（GAS）から最新データ " + normalized.length + " 件を取得しました。",
+              true
+            );
+            return { source: "gas", count: normalized.length };
+          })
+          .catch(function (err) {
+            applyProducts(localFallback);
+            const reason = err && err.name === "AbortError" ? "タイムアウト" : (err ? err.message : "通信エラー");
+            setDataSourceUi(
+              "GAS取得失敗 → ローカルへ自動フォールバック（" + localFallback.length + "件）",
+              "is-fallback",
+              "GAS からの取得に失敗したため（" + reason + "）、ローカルの data/campaigns.js に自動フォールバックしました。",
+              false
+            );
+            return { source: "fallback", reason: reason, count: localFallback.length };
+          })
+          .finally(function () {
+            if (timerId !== null) clearTimeout(timerId);
+          });
+      }
+
+      function saveDataSourceSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DS_MODE, state.dataSourceMode);
+          localStorage.setItem(STORAGE_KEY_GAS_URL, state.gasUrl);
+        } catch (err) {
+          // localStorage利用不可環境でも動作継続
+        }
+      }
+
+      function restoreDataSourceSettings() {
+        try {
+          const savedMode = localStorage.getItem(STORAGE_KEY_DS_MODE);
+          const savedUrl = localStorage.getItem(STORAGE_KEY_GAS_URL) || "";
+          state.dataSourceMode = savedMode === "gas" ? "gas" : "local";
+          state.gasUrl = savedUrl;
+          gasEndpointInput.value = savedUrl;
+        } catch (err) {
+          state.dataSourceMode = "local";
+          state.gasUrl = "";
+        }
+        updateDataSourceModeButtons();
+      }
+
+      dataSourceModeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.dataSourceMode = btn.getAttribute("data-ds-mode");
+          updateDataSourceModeButtons();
+          saveDataSourceSettings();
+          loadDataSource();
+        });
+      });
+
+      applyDataSourceBtn.addEventListener("click", function () {
+        state.gasUrl = gasEndpointInput.value.trim();
+        saveDataSourceSettings();
+        loadDataSource();
+      });
+
+      // 初期化（まずローカルで即座に描画し、GASモード保存時は非同期で最新データ取得）
+      restoreDataSourceSettings();
+      initOwnedBankCheckboxes();
+      updateFilterCounts();
+      render();
+      loadDataSource();
+
+      // 検算・自動テスト用公開（Step 1/2互換維持＋Step 4追加）
+      window.__depositSimulator = {
+        get products() { return activeProducts; },
+        calculateInterest: calculateInterest,
+        getRequiredNewMoney: getRequiredNewMoney,
+        optimizeAllocations: optimizeAllocations,
+        getRemainingDays: getRemainingDays,
+        loadDataSource: loadDataSource
+      };
+    })();
+  </script>
+</body>
+</html>
